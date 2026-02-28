@@ -1,0 +1,72 @@
+import logging
+import time
+from pathlib import Path
+
+from rag.bm25_index import BM25Index
+from rag.chunker import chunk_document
+from rag.config import Settings, settings
+from rag.embedder import Embedder
+from rag.models import Chunk, DocType, IngestionResult
+from rag.parser import parse_document
+from rag.vectorstore import VectorStore
+
+logger = logging.getLogger(__name__)
+
+SUPPORTED_EXTENSIONS = {".pdf", ".html", ".htm", ".docx", ".md", ".txt"}
+
+
+def discover_files(input_dir: Path) -> list[Path]:
+    files = []
+    for ext in SUPPORTED_EXTENSIONS:
+        files.extend(input_dir.rglob(f"*{ext}"))
+    return sorted(set(files))
+
+
+def run_ingestion(
+    input_dir: Path,
+    cfg: Settings | None = None,
+    doc_type_override: DocType | None = None,
+) -> IngestionResult:
+    cfg = cfg or settings
+    result = IngestionResult()
+    start = time.time()
+
+    files = discover_files(input_dir)
+    logger.info("Discovered %d files in %s", len(files), input_dir)
+
+    all_chunks: list[Chunk] = []
+
+    for filepath in files:
+        try:
+            doc = parse_document(filepath, doc_type_override)
+            chunks = chunk_document(doc, cfg)
+            all_chunks.extend(chunks)
+            result.files_processed += 1
+        except Exception as e:
+            msg = f"Failed to process {filepath}: {e}"
+            logger.error(msg)
+            result.errors.append(msg)
+            result.files_failed += 1
+
+    result.chunks_created = len(all_chunks)
+
+    if all_chunks:
+        embedder = Embedder(cfg)
+        embeddings = embedder.embed_chunks(all_chunks)
+
+        store = VectorStore(cfg)
+        store.upsert_chunks(all_chunks, embeddings)
+
+        bm25 = BM25Index()
+        bm25.build(all_chunks)
+        bm25.save(cfg.bm25_index_path)
+
+    result.elapsed_seconds = time.time() - start
+    logger.info(
+        "Ingestion complete: %d files processed, %d failed, %d chunks in %.1fs",
+        result.files_processed,
+        result.files_failed,
+        result.chunks_created,
+        result.elapsed_seconds,
+    )
+    return result

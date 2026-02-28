@@ -1,0 +1,86 @@
+import json
+import logging
+import time
+from pathlib import Path
+
+from openai import OpenAI
+
+from rag.config import Settings, settings
+from rag.models import Chunk
+
+logger = logging.getLogger(__name__)
+
+
+class Embedder:
+    def __init__(self, cfg: Settings | None = None):
+        self.cfg = cfg or settings
+        self.client = OpenAI(api_key=self.cfg.openai_api_key)
+        self._cache: dict[str, list[float]] = {}
+        self._load_cache()
+
+    def _cache_path(self) -> Path:
+        return self.cfg.embedding_cache_path
+
+    def _load_cache(self) -> None:
+        path = self._cache_path()
+        if path.exists():
+            try:
+                self._cache = json.loads(path.read_text(encoding="utf-8"))
+                logger.info("Loaded %d cached embeddings", len(self._cache))
+            except (json.JSONDecodeError, OSError) as e:
+                logger.warning("Failed to load embedding cache: %s", e)
+                self._cache = {}
+
+    def _save_cache(self) -> None:
+        path = self._cache_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self._cache), encoding="utf-8")
+
+    def _call_api(self, texts: list[str]) -> list[list[float]]:
+        max_retries = 3
+        delay = 1.0
+        for attempt in range(max_retries):
+            try:
+                response = self.client.embeddings.create(
+                    input=texts,
+                    model=self.cfg.embedding_model,
+                    dimensions=self.cfg.embedding_dimensions,
+                )
+                return [item.embedding for item in response.data]
+            except Exception as e:
+                if attempt == max_retries - 1:
+                    raise
+                logger.warning("Embedding API call failed (attempt %d/%d): %s", attempt + 1, max_retries, e)
+                time.sleep(delay)
+                delay *= 2
+        raise RuntimeError("Unreachable")
+
+    def embed_text(self, text: str) -> list[float]:
+        """Embed a single text string (e.g., a query)."""
+        return self._call_api([text])[0]
+
+    def embed_chunks(self, chunks: list[Chunk]) -> list[list[float]]:
+        embeddings: list[list[float]] = [[] for _ in chunks]
+        to_embed: list[tuple[int, str]] = []
+
+        for i, chunk in enumerate(chunks):
+            cached = self._cache.get(chunk.chunk_id)
+            if cached:
+                embeddings[i] = cached
+            else:
+                to_embed.append((i, chunk.text))
+
+        if to_embed:
+            logger.info("Embedding %d chunks (%d cached)", len(to_embed), len(chunks) - len(to_embed))
+            batch_size = self.cfg.embedding_batch_size
+            for batch_start in range(0, len(to_embed), batch_size):
+                batch = to_embed[batch_start : batch_start + batch_size]
+                texts = [text for _, text in batch]
+                results = self._call_api(texts)
+                for (idx, _text), embedding in zip(batch, results):
+                    embeddings[idx] = embedding
+                    self._cache[chunks[idx].chunk_id] = embedding
+
+            self._save_cache()
+
+        return embeddings

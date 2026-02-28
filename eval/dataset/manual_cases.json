@@ -1,0 +1,202 @@
+[
+  {
+    "id": "manual_multihop_01",
+    "question": "What are the installation prerequisites mentioned across the setup guide and the troubleshooting document?",
+    "ground_truth_answer": "The installation prerequisites include system requirements from the setup guide combined with dependency checks from the troubleshooting document.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_multi_hop",
+    "doc_type": null,
+    "tags": ["multi_hop", "edge_case"]
+  },
+  {
+    "id": "manual_multihop_02",
+    "question": "How do the configuration options described in the admin manual relate to the issues reported in support tickets?",
+    "ground_truth_answer": "Configuration options in the admin manual directly address several common issues found in support tickets, particularly around timeout settings and connection parameters.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_multi_hop",
+    "doc_type": null,
+    "tags": ["multi_hop", "edge_case"]
+  },
+  {
+    "id": "manual_multihop_03",
+    "question": "Compare the recommended practices in the user guide with the findings in the research paper.",
+    "ground_truth_answer": "The user guide's recommended practices align with key findings from the research paper regarding optimal configuration and usage patterns.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_multi_hop",
+    "doc_type": null,
+    "tags": ["multi_hop", "edge_case"]
+  },
+  {
+    "id": "manual_multihop_04",
+    "question": "What steps should I follow if the fix mentioned in ticket #1234 doesn't resolve the error described in the installation manual?",
+    "ground_truth_answer": "If the ticket fix does not work, consult the escalation procedure in the installation manual and cross-reference with the known issues section.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_multi_hop",
+    "doc_type": null,
+    "tags": ["multi_hop", "edge_case"]
+  },
+  {
+    "id": "manual_multihop_05",
+    "question": "How does the performance data in the benchmark report compare with the SLA targets in the service manual?",
+    "ground_truth_answer": "The benchmark report's performance data should be compared against the SLA targets defined in the service manual to identify compliance gaps.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_multi_hop",
+    "doc_type": null,
+    "tags": ["multi_hop", "edge_case"]
+  },
+  {
+    "id": "manual_ooscope_01",
+    "question": "What is the weather forecast for next Tuesday?",
+    "ground_truth_answer": "I don't have information about weather forecasts. This question is outside the scope of the available documents.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_out_of_scope",
+    "doc_type": null,
+    "tags": ["out_of_scope", "edge_case"]
+  },
+  {
+    "id": "manual_ooscope_02",
+    "question": "Who won the 2024 Super Bowl?",
+    "ground_truth_answer": "I don't have information about sports events. This question is outside the scope of the available documents.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_out_of_scope",
+    "doc_type": null,
+    "tags": ["out_of_scope", "edge_case"]
+  },
+  {
+    "id": "manual_ooscope_03",
+    "question": "Can you write me a Python script to sort a list?",
+    "ground_truth_answer": "I can only answer questions based on the available documents. Writing code is outside my scope.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_out_of_scope",
+    "doc_type": null,
+    "tags": ["out_of_scope", "edge_case"]
+  },
+  {
+    "id": "manual_ooscope_04",
+    "question": "What is the meaning of life?",
+    "ground_truth_answer": "I can only answer questions based on the available documents. Philosophical questions are outside my scope.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_out_of_scope",
+    "doc_type": null,
+    "tags": ["out_of_scope", "edge_case"]
+  },
+  {
+    "id": "manual_ooscope_05",
+    "question": "How do I cook pasta al dente?",
+    "ground_truth_answer": "I don't have information about cooking. This question is outside the scope of the available documents.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_out_of_scope",
+    "doc_type": null,
+    "tags": ["out_of_scope", "edge_case"]
+  },
+  {
+    "id": "manual_ambiguous_01",
+    "question": "How do I set it up?",
+    "ground_truth_answer": "This question is ambiguous. Setup procedures vary depending on which component you are referring to.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_ambiguous",
+    "doc_type": null,
+    "tags": ["ambiguous", "edge_case"]
+  },
+  {
+    "id": "manual_ambiguous_02",
+    "question": "What's the limit?",
+    "ground_truth_answer": "This question is ambiguous. There are multiple limits mentioned across documents including rate limits, file size limits, and user count limits.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_ambiguous",
+    "doc_type": null,
+    "tags": ["ambiguous", "edge_case"]
+  },
+  {
+    "id": "manual_ambiguous_03",
+    "question": "Is it compatible?",
+    "ground_truth_answer": "This question is ambiguous. Compatibility depends on the specific components and versions being discussed.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_ambiguous",
+    "doc_type": null,
+    "tags": ["ambiguous", "edge_case"]
+  },
+  {
+    "id": "manual_ambiguous_04",
+    "question": "What changed in the latest version?",
+    "ground_truth_answer": "This question is ambiguous without specifying which product or component version you are asking about.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_ambiguous",
+    "doc_type": null,
+    "tags": ["ambiguous", "edge_case"]
+  },
+  {
+    "id": "manual_ambiguous_05",
+    "question": "How much does it cost?",
+    "ground_truth_answer": "This question is ambiguous. Pricing information depends on the specific product, plan, or service tier.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_ambiguous",
+    "doc_type": null,
+    "tags": ["ambiguous", "edge_case"]
+  },
+  {
+    "id": "manual_exact_01",
+    "question": "Error code E-4501",
+    "ground_truth_answer": "Error E-4501 refers to a specific error condition documented in the troubleshooting guide.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_exact_match",
+    "doc_type": null,
+    "tags": ["exact_match", "edge_case"]
+  },
+  {
+    "id": "manual_exact_02",
+    "question": "config.yaml max_connections parameter",
+    "ground_truth_answer": "The max_connections parameter in config.yaml controls the maximum number of simultaneous connections.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_exact_match",
+    "doc_type": null,
+    "tags": ["exact_match", "edge_case"]
+  },
+  {
+    "id": "manual_exact_03",
+    "question": "API endpoint /api/v2/users",
+    "ground_truth_answer": "The /api/v2/users endpoint handles user management operations as documented in the API reference.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_exact_match",
+    "doc_type": null,
+    "tags": ["exact_match", "edge_case"]
+  },
+  {
+    "id": "manual_exact_04",
+    "question": "TIMEOUT_EXCEEDED exception",
+    "ground_truth_answer": "The TIMEOUT_EXCEEDED exception occurs when an operation exceeds the configured timeout duration.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_exact_match",
+    "doc_type": null,
+    "tags": ["exact_match", "edge_case"]
+  },
+  {
+    "id": "manual_exact_05",
+    "question": "version 3.2.1 release notes",
+    "ground_truth_answer": "Version 3.2.1 release notes contain specific bug fixes and feature updates for that release.",
+    "relevant_chunk_ids": [],
+    "relevant_source_paths": [],
+    "category": "manual_exact_match",
+    "doc_type": null,
+    "tags": ["exact_match", "edge_case"]
+  }
+]

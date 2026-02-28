@@ -1,0 +1,17 @@
+Ticket #1234: Login page returns 500 error
+
+Reporter: Jane Doe
+Priority: High
+Status: Open
+
+Description:
+When users attempt to log in with valid credentials, the server returns a 500 Internal Server Error. This started happening after the latest deployment on 2024-01-15.
+
+Steps to reproduce:
+1. Navigate to /login
+2. Enter valid username and password
+3. Click "Sign In"
+4. Observe 500 error
+
+Expected: User should be redirected to dashboard.
+Actual: 500 Internal Server Error page displayed.

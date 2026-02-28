@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ragsystem"
+version = "0.1.0"
+description = "RAG system for document ingestion and retrieval"
+requires-python = ">=3.11"
+dependencies = [
+    "unstructured[pdf,docx,md]",
+    "langchain-text-splitters",
+    "tiktoken",
+    "openai",
+    "chromadb-client",
+    "rank-bm25",
+    "pydantic-settings",
+    "click",
+    "rich",
+    "python-dotenv",
+    "fastapi",
+    "uvicorn[standard]",
+    "anthropic",
+    "sentence-transformers",
+    "python-jose[cryptography]",
+    "bcrypt",
+    "python-multipart",
+    "streamlit",
+    "python-json-logger",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "httpx",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: marks tests requiring Docker services",
+]
