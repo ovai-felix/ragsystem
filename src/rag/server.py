@@ -5,6 +5,7 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from rag.auth import get_current_user
@@ -17,6 +18,8 @@ from rag.retriever import Retriever
 from rag.routers.auth import router as auth_router
 from rag.routers.ingest import router as ingest_router
 from rag.routers.sources import router as sources_router
+from rag.routers.phone import router as phone_router
+from rag.routers.voice import router as voice_router
 from rag.session import SessionManager
 from rag.vectorstore import VectorStore
 
@@ -25,6 +28,8 @@ logger = logging.getLogger(__name__)
 retriever: Retriever | None = None
 generator: Generator | None = None
 session_manager: SessionManager | None = None
+voice_manager = None  # VoiceManager | None
+phone_service = None  # PhoneService | None
 
 
 async def _wait_for_chromadb(max_wait: int = 30, interval: int = 2) -> None:
@@ -46,23 +51,67 @@ async def _wait_for_chromadb(max_wait: int = 30, interval: int = 2) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global retriever, generator, session_manager
+    global retriever, generator, session_manager, voice_manager, phone_service
     init_db()
     await _wait_for_chromadb()
     retriever = Retriever()
     generator = Generator()
     session_manager = SessionManager()
+
+    # Initialize voice manager (optional — gracefully skips if no API keys)
+    try:
+        from rag.voice.manager import VoiceManager
+
+        voice_manager = VoiceManager()
+        if voice_manager.available:
+            logger.info("Voice manager ready")
+        else:
+            logger.info("Voice manager initialized but no providers available")
+    except Exception as e:
+        logger.warning("Voice manager init failed (voice endpoints disabled): %s", e)
+        voice_manager = None
+
+    # Initialize phone service (optional — needs ElevenLabs API key)
+    try:
+        if settings.elevenlabs_api_key:
+            from rag.voice.phone import PhoneService
+
+            phone_service = PhoneService(
+                api_key=settings.elevenlabs_api_key,
+                base_url=settings.elevenlabs_convai_base_url,
+            )
+            logger.info("Phone service ready (agent_id=%s)", settings.elevenlabs_phone_agent_id or "not configured")
+        else:
+            logger.info("Phone service skipped (no ElevenLabs API key)")
+    except Exception as e:
+        logger.warning("Phone service init failed: %s", e)
+        phone_service = None
+
     logger.info("RAG server ready (llm_provider=%s)", settings.llm_provider)
     yield
+    if phone_service:
+        await phone_service.close()
+    if voice_manager:
+        await voice_manager.close()
     logger.info("Shutting down RAG server...")
 
 
 app = FastAPI(title="RAG System", version="0.6.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["X-Transcript", "X-Session-Id", "X-Citations"],
+)
 app.add_middleware(LoggingMiddleware)
 app.add_middleware(RequestIDMiddleware)
 app.include_router(auth_router)
 app.include_router(ingest_router)
 app.include_router(sources_router)
+app.include_router(voice_router)
+app.include_router(phone_router)
 
 
 # --- Health ---

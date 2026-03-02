@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_chat_model: str = "claude-sonnet-4-20250514"
     llm_temperature: float = 0.1
-    llm_max_tokens: int = 2048
+    llm_max_tokens: int = 1024
 
     # Conversation / multi-turn
     session_max_turns: int = 10
@@ -57,6 +57,40 @@ class Settings(BaseSettings):
     # Server
     server_host: str = "0.0.0.0"
     server_port: int = 8000
+
+    # Voice — ElevenLabs
+    elevenlabs_api_key: str = ""
+    elevenlabs_model_tts: str = "eleven_turbo_v2_5"
+    elevenlabs_model_stt: str = "scribe_v1"
+    elevenlabs_default_voice_id: str = "JBFqnCBsd6RMkjVDRZzb"  # George
+    elevenlabs_timeout: int = 30
+
+    # Voice — MiniMax
+    minimax_api_key: str = ""
+    minimax_group_id: str = ""
+    minimax_model_tts: str = "speech-02-hd"
+    minimax_model_stt: str = "speech-01"
+    minimax_base_url: str = "https://api.minimaxi.chat/v1"
+    minimax_timeout: int = 30
+
+    # Voice — General
+    voice_primary_provider: str = "elevenlabs"  # "elevenlabs" or "minimax"
+    voice_circuit_breaker_threshold: int = 3
+    voice_circuit_breaker_cooldown: int = 60
+
+    # Voice — Rate limits
+    voice_rate_limit_per_minute: int = 20
+    voice_rate_limit_per_hour: int = 200
+
+    # Voice — Usage tracking
+    voice_usage_db_path: Path = Path("data/voice_usage.db")
+
+    # Voice — ElevenLabs Phone
+    elevenlabs_phone_agent_id: str = ""
+    elevenlabs_phone_number_id: str = ""
+    elevenlabs_phone_number: str = "+15102393162"
+    elevenlabs_webhook_secret: str = ""
+    elevenlabs_convai_base_url: str = "https://api.elevenlabs.io/v1/convai"
 
 
 settings = Settings()

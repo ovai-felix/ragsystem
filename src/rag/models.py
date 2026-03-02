@@ -142,3 +142,71 @@ class SourceListItem(BaseModel):
     source_path: str
     doc_type: str
     chunk_count: int
+
+
+# --- Phase 5: Voice AI models ---
+
+
+class STTResponse(BaseModel):
+    text: str
+    language: str | None = None
+    duration_seconds: float | None = None
+    provider: str = ""
+
+
+class TTSRequest(BaseModel):
+    text: str
+    voice_id: str | None = None
+    provider: str | None = None
+
+
+class VoiceInfo(BaseModel):
+    voice_id: str
+    name: str
+    provider: str
+    language: str | None = None
+    preview_url: str | None = None
+
+
+class VoiceUsageRecord(BaseModel):
+    username: str
+    endpoint: str
+    provider: str
+    characters: int = 0
+    audio_seconds: float = 0.0
+    estimated_cost: float = 0.0
+    timestamp: str = ""
+
+
+class VoiceUsageSummary(BaseModel):
+    username: str
+    total_requests: int = 0
+    total_characters: int = 0
+    total_audio_seconds: float = 0.0
+    total_estimated_cost: float = 0.0
+    records: list[VoiceUsageRecord] = Field(default_factory=list)
+
+
+class VoiceQueryResponse(BaseModel):
+    text: str
+    answer: str
+    citations: list[Citation]
+    session_id: str = ""
+    provider: str = ""
+
+
+# --- Phase 6: Phone call models ---
+
+
+class PhoneCallRequest(BaseModel):
+    phone_number: str  # E.164 format
+    voice_id: str = ""
+    greeting: str = "Hello, I'm your RAG assistant. How can I help you?"
+
+
+class PhoneCallStatus(BaseModel):
+    call_id: str
+    conversation_id: str = ""
+    status: str = ""  # "queued", "ringing", "in-progress", "done", "failed"
+    duration_seconds: float = 0.0
+    transcript: list[dict] = Field(default_factory=list)

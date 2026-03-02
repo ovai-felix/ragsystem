@@ -53,8 +53,13 @@ class Retriever:
         per_source_k = self.cfg.retrieval_top_k_per_source
         t0 = time.time()
 
-        # Step 1: Hybrid search
+        # Step 1a: Embed query
+        t_embed = time.time()
         query_embedding = self.embedder.embed_text(query)
+        embed_ms = (time.time() - t_embed) * 1000
+
+        # Step 1b: Hybrid search
+        t_search = time.time()
         vector_results = [
             (cid, 1.0 - dist)
             for cid, dist, _, _ in self.vectorstore.query(
@@ -62,6 +67,7 @@ class Retriever:
             )
         ]
         bm25_results = self.bm25.search(query, top_k=per_source_k)
+        search_ms = (time.time() - t_search) * 1000
 
         # Step 2: RRF fusion
         fused = reciprocal_rank_fusion(
@@ -79,12 +85,14 @@ class Retriever:
         # Step 3: Cross-encoder re-ranking (skip if rerank=False)
         valid_ids = [cid for cid in candidate_ids if cid in chunk_data]
 
+        t_rerank = time.time()
         if rerank and valid_ids:
             pairs = [(query, chunk_data[cid]["text"]) for cid in valid_ids]
             ce_scores = self.cross_encoder.predict(pairs)
             scored = sorted(zip(valid_ids, ce_scores), key=lambda x: x[1], reverse=True)
         else:
             scored = [(cid, s) for cid, s in fused[:rerank_count] if cid in chunk_data]
+        rerank_ms = (time.time() - t_rerank) * 1000
 
         # Build results
         results = []
@@ -102,7 +110,10 @@ class Retriever:
             ))
 
         elapsed = time.time() - t0
-        logger.info("Retrieved %d chunks in %.1fms", len(results), elapsed * 1000)
+        logger.info(
+            "Retrieved %d chunks in %.1fms (embed=%.0fms search=%.0fms rerank=%.0fms)",
+            len(results), elapsed * 1000, embed_ms, search_ms, rerank_ms,
+        )
         return results
 
     def _fetch_chunks_by_ids(self, chunk_ids: list[str]) -> dict[str, dict]:

@@ -1,6 +1,8 @@
+import hashlib
 import json
 import logging
 import time
+from collections import OrderedDict
 from pathlib import Path
 
 from openai import OpenAI
@@ -10,12 +12,15 @@ from rag.models import Chunk
 
 logger = logging.getLogger(__name__)
 
+_QUERY_CACHE_SIZE = 256
+
 
 class Embedder:
     def __init__(self, cfg: Settings | None = None):
         self.cfg = cfg or settings
         self.client = OpenAI(api_key=self.cfg.openai_api_key)
         self._cache: dict[str, list[float]] = {}
+        self._query_cache: OrderedDict[str, list[float]] = OrderedDict()
         self._load_cache()
 
     def _cache_path(self) -> Path:
@@ -56,8 +61,17 @@ class Embedder:
         raise RuntimeError("Unreachable")
 
     def embed_text(self, text: str) -> list[float]:
-        """Embed a single text string (e.g., a query)."""
-        return self._call_api([text])[0]
+        """Embed a single text string (e.g., a query). Uses LRU cache."""
+        key = hashlib.sha256(text.encode()).hexdigest()
+        if key in self._query_cache:
+            self._query_cache.move_to_end(key)
+            logger.debug("Query embedding cache hit")
+            return self._query_cache[key]
+        embedding = self._call_api([text])[0]
+        self._query_cache[key] = embedding
+        if len(self._query_cache) > _QUERY_CACHE_SIZE:
+            self._query_cache.popitem(last=False)
+        return embedding
 
     def embed_chunks(self, chunks: list[Chunk]) -> list[list[float]]:
         embeddings: list[list[float]] = [[] for _ in chunks]

@@ -4,27 +4,21 @@ services:
     ports:
       - "8001:8000"
     volumes:
-      - ./data/chroma:/chroma/chroma
+      - ./data/chroma:/data
     environment:
       - ANONYMIZED_TELEMETRY=FALSE
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     restart: unless-stopped
 
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "8002:8000"
     env_file: .env
     environment:
       - CHROMA_HOST=chromadb
       - CHROMA_PORT=8000
     depends_on:
-      chromadb:
-        condition: service_healthy
+      - chromadb
     volumes:
       - ./data:/app/data
       - ./documents:/app/documents
@@ -35,15 +29,13 @@ services:
       retries: 3
     restart: unless-stopped
 
-  streamlit:
-    build: .
-    command: streamlit run streamlit_app.py --server.port=8501 --server.address=0.0.0.0
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8002
     ports:
-      - "8501:8501"
-    env_file: .env
-    environment:
-      - API_URL=http://api:8000
+      - "3000:3000"
     depends_on:
-      api:
-        condition: service_healthy
+      - api
     restart: unless-stopped
