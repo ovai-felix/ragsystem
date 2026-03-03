@@ -11,13 +11,18 @@ import { PhoneCallPanel } from "@/components/voice/phone-call-panel";
 import { MobileNav } from "@/components/mobile-nav";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import type { ChatMessage, ChatMode, PhoneConfig } from "@/lib/types";
+import { ConfirmationModal } from "@/components/confirmation-modal";
+import { ActivityLog } from "@/components/activity-log";
+import type { ChatMessage, ChatMode, PhoneConfig, AgentConfirmation } from "@/lib/types";
 import { getPhoneConfig } from "@/lib/api";
+import { agentConfirm } from "@/lib/agent-api";
+
+type QueryMode = "standard" | "agent";
 
 function usePersistedState<T>(key: string, defaultValue: T): [T, (v: T) => void] {
   const [value, setValue] = useState<T>(defaultValue);
-  const [hydrated, setHydrated] = useState(false);
 
+  // Hydrate from localStorage after mount to avoid SSR mismatch
   useEffect(() => {
     try {
       const stored = localStorage.getItem(key);
@@ -25,7 +30,6 @@ function usePersistedState<T>(key: string, defaultValue: T): [T, (v: T) => void]
     } catch {
       // ignore
     }
-    setHydrated(true);
   }, [key]);
 
   const set = useCallback(
@@ -58,6 +62,9 @@ export default function ChatPage() {
     null,
   );
   const [phoneConfig, setPhoneConfig] = useState<PhoneConfig | null>(null);
+  const [queryMode, setQueryMode] = usePersistedState<QueryMode>("rag_query_mode", "standard");
+  const [pendingConfirmation, setPendingConfirmation] = useState<AgentConfirmation | null>(null);
+  const [activityOpen, setActivityOpen] = useState(false);
 
   useEffect(() => {
     if (!token) router.replace("/login");
@@ -83,6 +90,18 @@ export default function ChatPage() {
   const handleSourceChange = useCallback(() => {
     setSourceRefreshKey((k) => k + 1);
   }, []);
+
+  const handleConfirmationApprove = useCallback(async () => {
+    if (!pendingConfirmation || !token) return;
+    await agentConfirm(token, pendingConfirmation.agent_id, true);
+    setPendingConfirmation(null);
+  }, [pendingConfirmation, token]);
+
+  const handleConfirmationReject = useCallback(async () => {
+    if (!pendingConfirmation || !token) return;
+    await agentConfirm(token, pendingConfirmation.agent_id, false);
+    setPendingConfirmation(null);
+  }, [pendingConfirmation, token]);
 
   if (!token) return null;
 
@@ -121,13 +140,37 @@ export default function ChatPage() {
       {/* Main content */}
       <main className="flex flex-1 flex-col min-w-0 pb-14 md:pb-0">
         <div className="flex items-center justify-between border-b px-4 py-2">
-          <ModeToggle mode={chatMode} onModeChange={setChatMode} />
-          {phoneConfig?.available && (
-            <PhoneCallPanel
-              token={token}
-              phoneNumber={phoneConfig.phone_number}
-            />
-          )}
+          <div className="flex items-center gap-3">
+            <ModeToggle mode={chatMode} onModeChange={setChatMode} />
+            <button
+              onClick={() => setQueryMode(queryMode === "standard" ? "agent" : "standard")}
+              className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                queryMode === "agent"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-muted text-muted-foreground border-border hover:bg-accent"
+              }`}
+            >
+              {queryMode === "agent" ? "Agent" : "Standard"}
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            {phoneConfig?.available && (
+              <PhoneCallPanel
+                token={token}
+                phoneNumber={phoneConfig.phone_number}
+              />
+            )}
+            <button
+              onClick={() => setActivityOpen((v) => !v)}
+              className={`hidden md:inline-flex text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                activityOpen
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-muted text-muted-foreground border-border hover:bg-accent"
+              }`}
+            >
+              Activity
+            </button>
+          </div>
         </div>
         <ChatPanel
           messages={messages}
@@ -141,8 +184,37 @@ export default function ChatPage() {
           onAuthError={handleLogout}
           chatMode={chatMode}
           voiceId={selectedVoiceId}
+          queryMode={queryMode}
+          onConfirmationRequired={setPendingConfirmation}
         />
       </main>
+
+      {/* Right-side Activity Log panel */}
+      {activityOpen && (
+        <aside className="hidden md:flex h-full w-[340px] flex-col border-l bg-muted/20 p-4">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-sm font-semibold">Activity Log</h3>
+            <button
+              onClick={() => setActivityOpen(false)}
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              Close
+            </button>
+          </div>
+          <div className="flex-1 min-h-0">
+            <ActivityLog />
+          </div>
+        </aside>
+      )}
+
+      {/* Agent confirmation modal */}
+      {pendingConfirmation && (
+        <ConfirmationModal
+          confirmation={pendingConfirmation}
+          onApprove={handleConfirmationApprove}
+          onReject={handleConfirmationReject}
+        />
+      )}
 
       {/* Mobile bottom nav */}
       <MobileNav

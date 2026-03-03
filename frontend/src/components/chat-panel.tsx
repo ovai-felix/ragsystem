@@ -5,8 +5,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ChatInput } from "@/components/chat-input";
 import { ChatMessage } from "@/components/chat-message";
 import { chatStreamFetch, voiceSTT, voiceChat, ApiError } from "@/lib/api";
+import { agentQueryStream } from "@/lib/agent-api";
 import { parseSSE } from "@/lib/sse";
-import type { ChatMessage as ChatMessageType, ChatMode, Citation } from "@/lib/types";
+import type { ChatMessage as ChatMessageType, ChatMode, Citation, AgentStepEvent, AgentSSEEvent, AgentConfirmation } from "@/lib/types";
 
 interface ChatPanelProps {
   messages: ChatMessageType[];
@@ -20,6 +21,8 @@ interface ChatPanelProps {
   onAuthError: () => void;
   chatMode?: ChatMode;
   voiceId?: string | null;
+  queryMode?: "standard" | "agent";
+  onConfirmationRequired?: (confirmation: AgentConfirmation) => void;
 }
 
 export function ChatPanel({
@@ -34,6 +37,8 @@ export function ChatPanel({
   onAuthError,
   chatMode = "text",
   voiceId = null,
+  queryMode = "standard",
+  onConfirmationRequired,
 }: ChatPanelProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isVoiceProcessing, setIsVoiceProcessing] = useState(false);
@@ -42,24 +47,8 @@ export function ChatPanel({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSend = useCallback(
-    async (query: string) => {
-      const userMsg: ChatMessageType = {
-        id: crypto.randomUUID(),
-        role: "user",
-        content: query,
-      };
-      const assistantId = crypto.randomUUID();
-      const assistantMsg: ChatMessageType = {
-        id: assistantId,
-        role: "assistant",
-        content: "",
-        isStreaming: true,
-      };
-
-      setMessages((prev) => [...prev, userMsg, assistantMsg]);
-      setIsStreaming(true);
-
+  const handleStandardSend = useCallback(
+    async (query: string, assistantId: string) => {
       try {
         const res = await chatStreamFetch(query, sessionId, token);
         if (res.status === 401) {
@@ -111,11 +100,105 @@ export function ChatPanel({
               : m,
           ),
         );
+      }
+    },
+    [sessionId, token, onAuthError, setMessages, setSessionId],
+  );
+
+  const handleAgentSend = useCallback(
+    async (query: string, assistantId: string) => {
+      try {
+        await agentQueryStream(
+          token,
+          { query, session_id: sessionId },
+          (event: AgentSSEEvent) => {
+            if (event.type === "step") {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, agentSteps: [...(m.agentSteps || []), event.data] }
+                    : m,
+                ),
+              );
+            } else if (event.type === "done") {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: event.data.answer, isStreaming: false }
+                    : m,
+                ),
+              );
+            } else if (event.type === "error") {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: `Error: ${event.data.error}`, isStreaming: false }
+                    : m,
+                ),
+              );
+            } else if (event.type === "clarify") {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: `Clarification needed: ${event.data.question}`, isStreaming: false }
+                    : m,
+                ),
+              );
+            } else if (event.type === "confirmation_required") {
+              onConfirmationRequired?.(event.data);
+            }
+          },
+          () => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, isStreaming: false } : m,
+              ),
+            );
+          },
+        );
+      } catch (err) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? { ...m, content: "Error: Agent query failed.", isStreaming: false }
+              : m,
+          ),
+        );
+      }
+    },
+    [sessionId, token, setMessages],
+  );
+
+  const handleSend = useCallback(
+    async (query: string) => {
+      const userMsg: ChatMessageType = {
+        id: crypto.randomUUID(),
+        role: "user",
+        content: query,
+      };
+      const assistantId = crypto.randomUUID();
+      const assistantMsg: ChatMessageType = {
+        id: assistantId,
+        role: "assistant",
+        content: "",
+        isStreaming: true,
+        agentSteps: queryMode === "agent" ? [] : undefined,
+      };
+
+      setMessages((prev) => [...prev, userMsg, assistantMsg]);
+      setIsStreaming(true);
+
+      try {
+        if (queryMode === "agent") {
+          await handleAgentSend(query, assistantId);
+        } else {
+          await handleStandardSend(query, assistantId);
+        }
       } finally {
         setIsStreaming(false);
       }
     },
-    [sessionId, token, onAuthError, setMessages, setSessionId, setIsStreaming],
+    [queryMode, setMessages, setIsStreaming, handleStandardSend, handleAgentSend],
   );
 
   const handleVoiceSend = useCallback(

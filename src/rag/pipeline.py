@@ -12,7 +12,12 @@ from rag.vectorstore import VectorStore
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_EXTENSIONS = {".pdf", ".html", ".htm", ".docx", ".md", ".txt"}
+SUPPORTED_EXTENSIONS = {
+    ".pdf", ".html", ".htm", ".docx", ".md", ".txt",
+    ".xlsx", ".csv", ".pptx", ".rtf", ".epub", ".odt",
+    ".eml", ".msg", ".json", ".xml",
+    ".png", ".jpg", ".jpeg", ".tiff", ".bmp", ".webp",
+}
 
 
 def discover_files(input_dir: Path) -> list[Path]:

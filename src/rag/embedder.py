@@ -87,14 +87,16 @@ class Embedder:
         if to_embed:
             logger.info("Embedding %d chunks (%d cached)", len(to_embed), len(chunks) - len(to_embed))
             batch_size = self.cfg.embedding_batch_size
-            for batch_start in range(0, len(to_embed), batch_size):
+            total_batches = (len(to_embed) + batch_size - 1) // batch_size
+            for batch_num, batch_start in enumerate(range(0, len(to_embed), batch_size), 1):
                 batch = to_embed[batch_start : batch_start + batch_size]
                 texts = [text for _, text in batch]
                 results = self._call_api(texts)
                 for (idx, _text), embedding in zip(batch, results):
                     embeddings[idx] = embedding
                     self._cache[chunks[idx].chunk_id] = embedding
-
-            self._save_cache()
+                if batch_num % 5 == 0 or batch_num == total_batches:
+                    self._save_cache()
+                    logger.info("Embedded batch %d/%d (%d chunks cached)", batch_num, total_batches, len(self._cache))
 
         return embeddings

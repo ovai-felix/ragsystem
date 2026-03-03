@@ -55,6 +55,7 @@ export interface IngestResponse {
   filename: string;
   chunks_created: number;
   elapsed_seconds: number;
+  warning?: string | null;
 }
 
 export interface SourceListItem {
@@ -161,6 +162,138 @@ export interface PhoneConfig {
   available: boolean;
 }
 
+// Agent types
+export interface AgentQueryRequest {
+  query: string;
+  session_id?: string;
+  history?: { role: string; content: string }[];
+  max_steps?: number;
+}
+
+export interface AgentStepEvent {
+  node: string;
+  step: number;
+  tool?: string;
+  tool_args?: Record<string, unknown>;
+  reasoning?: string;
+  verdict?: string;
+  summary?: string;
+  error?: string | null;
+  latency_ms?: number;
+  action?: string;
+  awaiting_confirmation?: boolean;
+  answer_length?: number;
+  use_case?: string;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  use_case: string;
+  step: AgentStepEvent;
+  timestamp: string;
+}
+
+export interface AgentQueryResponse {
+  agent_id: string;
+  answer: string;
+  steps: AgentStepEvent[];
+  step_count: number;
+  status: string;
+  tokens_total: number;
+}
+
+export type AgentSSEEvent =
+  | { type: "step"; data: AgentStepEvent }
+  | { type: "done"; data: { answer: string; steps: number } }
+  | { type: "error"; data: { error: string } }
+  | { type: "clarify"; data: { question: string } }
+  | { type: "confirmation_required"; data: AgentConfirmation };
+
+export interface AgentConfirmation {
+  agent_id: string;
+  tool_name: string;
+  tool_args: Record<string, unknown>;
+  description: string;
+}
+
+// Campaign types
+export interface Campaign {
+  campaign_id: string;
+  name: string;
+  description: string;
+  status: "draft" | "running" | "paused" | "completed" | "cancelled";
+  contact_ids: string[];
+  completed_count: number;
+  total_count: number;
+}
+
+export interface CampaignCreateRequest {
+  name: string;
+  description: string;
+  contact_ids: string[];
+  script_template: string;
+  collection_name: string;
+}
+
+// Intake types (UC4)
+export interface IntakeProgress {
+  current: number;
+  total: number;
+}
+
+export interface IntakeSessionResponse {
+  session_id: string;
+  category: string;
+  status: string;
+  pending_question: string;
+  pending_field_id: string;
+  answers: Record<string, string>;
+  progress: IntakeProgress;
+  eligibility_result: string;
+  eligibility_reasoning: string;
+  appointment_id: string;
+  contact_info: Record<string, string>;
+  created_at: string;
+  steps?: AgentStepEvent[];
+}
+
+// After-Hours types (UC5)
+export interface CallSummaryResponse {
+  call_id: string;
+  phone: string;
+  intent: string;
+  triage_priority: string;
+  summary: string;
+  resolution: string;
+  escalated: boolean;
+  crm_logged: boolean;
+  timestamp: string;
+}
+
+export interface MorningReportResponse {
+  report_date: string;
+  total_calls: number;
+  resolved_count: number;
+  captured_count: number;
+  escalated_count: number;
+  highlights: string[];
+  action_items: string[];
+  calls: CallSummaryResponse[];
+  generated_at: string;
+  steps?: AgentStepEvent[];
+}
+
+export interface AfterHoursStatus {
+  is_after_hours: boolean;
+  timezone: string;
+  business_hours: {
+    start: string;
+    end: string;
+    weekend_open: boolean;
+  };
+  escalation_phone: string;
+}
+
 // Chat mode
 export type ChatMode = "text" | "voice" | "both";
 
@@ -174,4 +307,6 @@ export interface ChatMessage {
   low_confidence?: boolean;
   isStreaming?: boolean;
   audioUrl?: string;
+  agentSteps?: AgentStepEvent[];
+  agentId?: string;
 }

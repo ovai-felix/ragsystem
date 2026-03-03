@@ -1,4 +1,17 @@
 services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
   chromadb:
     image: chromadb/chroma:latest
     ports:
@@ -17,8 +30,10 @@ services:
     environment:
       - CHROMA_HOST=chromadb
       - CHROMA_PORT=8000
+      - AGENT_REDIS_URL=redis://redis:6379/0
     depends_on:
       - chromadb
+      - redis
     volumes:
       - ./data:/app/data
       - ./documents:/app/documents
@@ -39,3 +54,6 @@ services:
     depends_on:
       - api
     restart: unless-stopped
+
+volumes:
+  redis_data:

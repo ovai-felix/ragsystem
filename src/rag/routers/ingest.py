@@ -25,10 +25,15 @@ def ingest_single(
         dest.write_bytes(file.file.read())
         result = run_ingestion(Path(tmpdir))
 
+    warning = None
+    if result.chunks_created == 0:
+        warning = "No text could be extracted from this file. The file may be image-based or corrupted."
+
     return IngestResponse(
         filename=file.filename,
         chunks_created=result.chunks_created,
         elapsed_seconds=result.elapsed_seconds,
+        warning=warning,
     )
 
 

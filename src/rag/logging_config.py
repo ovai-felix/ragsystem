@@ -12,11 +12,15 @@ from starlette.responses import Response
 request_id_var: ContextVar[str] = ContextVar("request_id", default="")
 
 
+agent_id_var: ContextVar[str] = ContextVar("agent_id", default="")
+
+
 class RequestIDFilter(logging.Filter):
-    """Inject request_id into log records from context var."""
+    """Inject request_id and agent fields into log records from context var."""
 
     def filter(self, record):
         record.request_id = request_id_var.get("")
+        record.agent_id = agent_id_var.get("")
         return True
 
 

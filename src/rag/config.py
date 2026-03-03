@@ -85,12 +85,31 @@ class Settings(BaseSettings):
     # Voice — Usage tracking
     voice_usage_db_path: Path = Path("data/voice_usage.db")
 
+    # Agent framework
+    agent_redis_url: str = ""  # e.g. "redis://localhost:6379/0"
+    agent_max_steps: int = 10
+    agent_token_budget: int = 50_000
+    agent_confirmation_timeout_seconds: int = 300  # 5 minutes
+
     # Voice — ElevenLabs Phone
     elevenlabs_phone_agent_id: str = ""
     elevenlabs_phone_number_id: str = ""
     elevenlabs_phone_number: str = "+15102393162"
     elevenlabs_webhook_secret: str = ""
     elevenlabs_convai_base_url: str = "https://api.elevenlabs.io/v1/convai"
+
+    # UC4 — Document Intake
+    intake_session_ttl_minutes: int = 60
+    intake_max_steps: int = 20
+    scheduler_adapter: str = "sqlite"
+    scheduler_db_path: Path = Path("data/scheduler.db")
+
+    # UC5 — After-Hours Agent
+    after_hours_enabled: bool = True
+    after_hours_timezone: str = "America/Los_Angeles"
+    after_hours_escalation_phone: str = ""
+    after_hours_report_email: str = ""
+    after_hours_call_store_path: Path = Path("data/call_store.db")
 
 
 settings = Settings()

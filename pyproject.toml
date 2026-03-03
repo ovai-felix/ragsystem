@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "RAG system for document ingestion and retrieval"
 requires-python = ">=3.11"
 dependencies = [
-    "unstructured[pdf,docx,md]",
+    "unstructured[pdf,docx,md,xlsx,image,csv,pptx,rtf,epub,odt,msg]",
     "langchain-text-splitters",
     "tiktoken",
     "openai",
@@ -33,6 +33,8 @@ dependencies = [
     "sounddevice>=0.4",
     "webrtcvad>=2.0.10",
     "numpy>=1.24",
+    "pypdf>=4.0",
+    "redis[hiredis]>=5.0",
 ]
 
 [project.optional-dependencies]

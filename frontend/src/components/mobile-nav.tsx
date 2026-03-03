@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { MessageSquare, BarChart3, Settings, Plus } from "lucide-react";
+import { MessageSquare, Settings, Plus, Bot, Megaphone, Phone, ClipboardList, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MobileNavProps {
@@ -11,7 +11,11 @@ interface MobileNavProps {
 
 const navItems = [
   { path: "/chat", label: "Chat", icon: MessageSquare },
-  { path: "/usage", label: "Usage", icon: BarChart3 },
+  { path: "/agents", label: "Agents", icon: Bot },
+  { path: "/campaigns", label: "Campaigns", icon: Megaphone },
+  { path: "/calls", label: "Calls", icon: Phone },
+  { path: "/intake", label: "Intake", icon: ClipboardList },
+  { path: "/activity", label: "Activity", icon: Activity },
 ] as const;
 
 export function MobileNav({ onNewChat, onOpenSettings }: MobileNavProps) {

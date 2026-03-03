@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { SourceCard } from "@/components/source-card";
 import { DebugPanel } from "@/components/debug-panel";
 import { AudioPlayer } from "@/components/voice/audio-player";
+import { AgentStepViewer } from "@/components/agent-step-viewer";
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
 
 interface ChatMessageProps {
@@ -36,6 +37,13 @@ export function ChatMessage({ message, debugMode }: ChatMessageProps) {
               <SourceCard key={`${citation.chunk_id}-${i}`} citation={citation} />
             ))}
           </div>
+        )}
+
+        {!isUser && message.agentSteps && message.agentSteps.length > 0 && (
+          <AgentStepViewer
+            steps={message.agentSteps}
+            isRunning={message.isStreaming ?? false}
+          />
         )}
 
         {!isUser && message.audioUrl && (

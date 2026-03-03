@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { uploadFile } from "@/lib/api";
 
-const ACCEPTED = ".pdf,.txt,.md,.html,.docx";
+const ACCEPTED =
+  ".pdf,.txt,.md,.html,.docx,.xlsx,.csv,.pptx,.rtf,.epub,.odt,.eml,.msg,.json,.xml,.png,.jpg,.jpeg,.tiff,.bmp,.webp";
 
 interface FileUploadProps {
   token: string;
@@ -22,7 +23,11 @@ export function FileUpload({ token, onUploadComplete }: FileUploadProps) {
     setUploading(true);
     try {
       const res = await uploadFile(file, token);
-      toast.success(`Ingested ${res.filename} (${res.chunks_created} chunks)`);
+      if (res.warning) {
+        toast.warning(`${res.filename}: ${res.warning}`);
+      } else {
+        toast.success(`Ingested ${res.filename} (${res.chunks_created} chunks)`);
+      }
       onUploadComplete();
     } catch {
       toast.error("Upload failed");

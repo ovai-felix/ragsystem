@@ -20,6 +20,10 @@ from rag.routers.ingest import router as ingest_router
 from rag.routers.sources import router as sources_router
 from rag.routers.phone import router as phone_router
 from rag.routers.voice import router as voice_router
+from rag.routers.agent import router as agent_router
+from rag.routers.campaign import router as campaign_router
+from rag.routers.intake import router as intake_router
+from rag.routers.after_hours import router as after_hours_router, morning_router
 from rag.session import SessionManager
 from rag.vectorstore import VectorStore
 
@@ -30,6 +34,10 @@ generator: Generator | None = None
 session_manager: SessionManager | None = None
 voice_manager = None  # VoiceManager | None
 phone_service = None  # PhoneService | None
+agent_memory = None  # AgentMemoryStore | None
+tool_registry = None  # ToolRegistry | None
+scheduler_adapter = None  # SchedulerAdapter | None
+call_store_adapter = None  # CallStoreAdapter | None
 
 
 async def _wait_for_chromadb(max_wait: int = 30, interval: int = 2) -> None:
@@ -87,19 +95,64 @@ async def lifespan(app: FastAPI):
         logger.warning("Phone service init failed: %s", e)
         phone_service = None
 
+    # Initialize agent framework (optional — gracefully skips if Redis unavailable)
+    global agent_memory, tool_registry
+    try:
+        from rag.agents.memory import AgentMemoryStore
+        from rag.agents.tools import create_default_registry
+
+        agent_memory = AgentMemoryStore(redis_url=settings.agent_redis_url or None)
+        tool_registry = create_default_registry()
+        logger.info("Agent framework ready (redis=%s, tools=%d)", agent_memory.is_redis, tool_registry.tool_count)
+    except Exception as e:
+        logger.warning("Agent framework init failed (agent endpoints may be limited): %s", e)
+
+    # Initialize UC4 (Document Intake) and UC5 (After-Hours)
+    global scheduler_adapter, call_store_adapter
+    try:
+        from rag.agents.adapters.sqlite_scheduler import SQLiteSchedulerAdapter
+        from rag.agents.adapters.sqlite_call_store import SQLiteCallStoreAdapter
+        from rag.agents.usecases.document_intake import DocumentIntakeUseCase
+        from rag.agents.usecases.after_hours import AfterHoursUseCase
+        from rag.routers.intake import set_intake_uc
+        from rag.routers.after_hours import set_after_hours_uc
+
+        scheduler_adapter = SQLiteSchedulerAdapter(db_path=str(settings.scheduler_db_path))
+        call_store_adapter = SQLiteCallStoreAdapter(db_path=str(settings.after_hours_call_store_path))
+
+        intake_uc = DocumentIntakeUseCase(scheduler=scheduler_adapter)
+        set_intake_uc(intake_uc)
+
+        after_hours_uc = AfterHoursUseCase(
+            call_store=call_store_adapter,
+            timezone=settings.after_hours_timezone,
+            escalation_phone=settings.after_hours_escalation_phone,
+        )
+        set_after_hours_uc(after_hours_uc)
+
+        logger.info("UC4 (Document Intake) and UC5 (After-Hours) ready")
+    except Exception as e:
+        logger.warning("UC4/UC5 init failed: %s", e)
+
     logger.info("RAG server ready (llm_provider=%s)", settings.llm_provider)
     yield
+    if scheduler_adapter:
+        await scheduler_adapter.close()
+    if call_store_adapter:
+        await call_store_adapter.close()
     if phone_service:
         await phone_service.close()
     if voice_manager:
         await voice_manager.close()
+    if agent_memory:
+        await agent_memory.close()
     logger.info("Shutting down RAG server...")
 
 
 app = FastAPI(title="RAG System", version="0.6.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "http://localhost:3001"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -112,6 +165,11 @@ app.include_router(ingest_router)
 app.include_router(sources_router)
 app.include_router(voice_router)
 app.include_router(phone_router)
+app.include_router(agent_router)
+app.include_router(campaign_router)
+app.include_router(intake_router)
+app.include_router(after_hours_router)
+app.include_router(morning_router)
 
 
 # --- Health ---

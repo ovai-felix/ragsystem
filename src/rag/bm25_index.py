@@ -54,6 +54,19 @@ class BM25Index:
             self._index = BM25Okapi(self._corpus)
         logger.info("Loaded BM25 index with %d documents", len(self._chunk_ids))
 
+    def merge(self, chunks: list[Chunk]) -> None:
+        """Merge new chunks into the existing index, skipping duplicates."""
+        existing = set(self._chunk_ids)
+        new_chunks = [c for c in chunks if c.chunk_id not in existing]
+        if not new_chunks:
+            logger.info("BM25 merge: no new chunks to add")
+            return
+        for c in new_chunks:
+            self._chunk_ids.append(c.chunk_id)
+            self._corpus.append(_tokenize(c.text))
+        self._index = BM25Okapi(self._corpus)
+        logger.info("BM25 merge: added %d new chunks (total %d)", len(new_chunks), len(self._chunk_ids))
+
     def search(self, query: str, top_k: int = 10) -> list[tuple[str, float]]:
         if self._index is None:
             return []

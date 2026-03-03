@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
@@ -29,13 +30,59 @@ export function Sidebar({
   onSourceChange,
   children,
 }: SidebarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+
   return (
     <aside className="flex h-full w-[280px] flex-col border-r bg-muted/30 p-4">
       <h2 className="text-lg font-semibold mb-4">RAG System</h2>
 
-      <Button onClick={onNewChat} variant="outline" className="w-full mb-4">
+      <Button onClick={onNewChat} variant="outline" className="w-full mb-2">
         New Chat
       </Button>
+
+      <div className="grid grid-cols-2 gap-1.5 mb-4">
+        <Button
+          variant={pathname === "/agents" ? "secondary" : "ghost"}
+          size="sm"
+          className="text-xs"
+          onClick={() => router.push("/agents")}
+        >
+          Agents
+        </Button>
+        <Button
+          variant={pathname === "/campaigns" ? "secondary" : "ghost"}
+          size="sm"
+          className="text-xs"
+          onClick={() => router.push("/campaigns")}
+        >
+          Campaigns
+        </Button>
+        <Button
+          variant={pathname === "/calls" ? "secondary" : "ghost"}
+          size="sm"
+          className="text-xs"
+          onClick={() => router.push("/calls")}
+        >
+          Calls
+        </Button>
+        <Button
+          variant={pathname === "/intake" ? "secondary" : "ghost"}
+          size="sm"
+          className="text-xs"
+          onClick={() => router.push("/intake")}
+        >
+          Intake
+        </Button>
+        <Button
+          variant={pathname === "/activity" ? "secondary" : "ghost"}
+          size="sm"
+          className="text-xs col-span-2"
+          onClick={() => router.push("/activity")}
+        >
+          Activity Log
+        </Button>
+      </div>
 
       <div className="flex items-center justify-between mb-4">
         <label htmlFor="debug-toggle" className="text-sm font-medium">

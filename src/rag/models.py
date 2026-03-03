@@ -18,6 +18,17 @@ class FileFormat(Enum):
     DOCX = "docx"
     MD = "md"
     TXT = "txt"
+    XLSX = "xlsx"
+    IMAGE = "image"
+    CSV = "csv"
+    PPTX = "pptx"
+    RTF = "rtf"
+    EPUB = "epub"
+    ODT = "odt"
+    EML = "eml"
+    MSG = "msg"
+    JSON = "json"
+    XML = "xml"
 
 
 @dataclass
@@ -136,6 +147,7 @@ class IngestResponse(BaseModel):
     filename: str
     chunks_created: int
     elapsed_seconds: float
+    warning: str | None = None
 
 
 class SourceListItem(BaseModel):

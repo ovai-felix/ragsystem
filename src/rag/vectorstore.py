@@ -102,5 +102,16 @@ class VectorStore:
             ))
         return out
 
+    def get_existing_ids(self, chunk_ids: list[str]) -> set[str]:
+        """Check which chunk IDs already exist in ChromaDB."""
+        existing: set[str] = set()
+        unique_ids = list(set(chunk_ids))
+        batch_size = 100
+        for i in range(0, len(unique_ids), batch_size):
+            batch = unique_ids[i : i + batch_size]
+            result = self.collection.get(ids=batch, include=[])
+            existing.update(result["ids"])
+        return existing
+
     def count(self) -> int:
         return self.collection.count()

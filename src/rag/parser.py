@@ -12,6 +12,22 @@ FORMAT_MAP = {
     ".docx": FileFormat.DOCX,
     ".md": FileFormat.MD,
     ".txt": FileFormat.TXT,
+    ".xlsx": FileFormat.XLSX,
+    ".csv": FileFormat.CSV,
+    ".pptx": FileFormat.PPTX,
+    ".rtf": FileFormat.RTF,
+    ".epub": FileFormat.EPUB,
+    ".odt": FileFormat.ODT,
+    ".eml": FileFormat.EML,
+    ".msg": FileFormat.MSG,
+    ".json": FileFormat.JSON,
+    ".xml": FileFormat.XML,
+    ".png": FileFormat.IMAGE,
+    ".jpg": FileFormat.IMAGE,
+    ".jpeg": FileFormat.IMAGE,
+    ".tiff": FileFormat.IMAGE,
+    ".bmp": FileFormat.IMAGE,
+    ".webp": FileFormat.IMAGE,
 }
 
 DIR_TYPE_MAP = {
@@ -47,7 +63,40 @@ def _parse_pdf(filepath: Path, doc_type: DocType) -> str:
     except Exception:
         logger.warning("PDF strategy '%s' failed for %s, falling back to 'fast'", strategy, filepath)
         elements = partition_pdf(str(filepath), strategy="fast")
-    return "\n\n".join(el.text for el in elements if el.text)
+
+    text = "\n\n".join(el.text for el in elements if el.text)
+
+    # If initial strategy yielded no text, retry with the alternate strategy + OCR
+    if not text.strip() and strategy == "fast":
+        logger.warning("Fast strategy extracted no text from %s, retrying with hi_res + OCR", filepath)
+        try:
+            elements = partition_pdf(str(filepath), strategy="hi_res", ocr_languages="eng")
+            text = "\n\n".join(el.text for el in elements if el.text)
+        except Exception:
+            logger.warning("hi_res retry also failed for %s", filepath)
+    elif not text.strip() and strategy == "hi_res":
+        logger.warning("hi_res strategy extracted no text from %s, retrying with fast", filepath)
+        try:
+            elements = partition_pdf(str(filepath), strategy="fast")
+            text = "\n\n".join(el.text for el in elements if el.text)
+        except Exception:
+            logger.warning("fast retry also failed for %s", filepath)
+
+    # Last resort: try PyPDF2 for basic text extraction
+    if not text.strip():
+        logger.warning("Unstructured extracted no text from %s, trying PyPDF2 fallback", filepath)
+        try:
+            import pypdf
+            reader = pypdf.PdfReader(str(filepath))
+            pages = [page.extract_text() or "" for page in reader.pages]
+            text = "\n\n".join(p for p in pages if p.strip())
+        except Exception as e:
+            logger.warning("PyPDF2 fallback also failed for %s: %s", filepath, e)
+
+    if not text.strip():
+        logger.error("All PDF extraction methods failed for %s — no text could be extracted", filepath)
+
+    return text
 
 
 def _parse_html(filepath: Path) -> str:
@@ -76,6 +125,106 @@ def _parse_txt(filepath: Path) -> str:
     return filepath.read_text(encoding="utf-8")
 
 
+def _parse_xlsx(filepath: Path) -> str:
+    from unstructured.partition.xlsx import partition_xlsx
+
+    elements = partition_xlsx(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_image(filepath: Path) -> str:
+    from unstructured.partition.image import partition_image
+
+    elements = partition_image(str(filepath), strategy="hi_res", ocr_languages="eng")
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_csv(filepath: Path) -> str:
+    import csv
+
+    SKIP_COLUMNS = {"url", "region_url", "image_url", "id"}
+    ROWS_PER_BLOCK = 6
+
+    blocks: list[str] = []
+    current_rows: list[str] = []
+
+    with open(filepath, newline="", encoding="utf-8", errors="replace") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            parts = []
+            for key, value in row.items():
+                if key and key.lower() not in SKIP_COLUMNS and value and value.strip():
+                    parts.append(f"{key}: {value.strip()}")
+            if parts:
+                current_rows.append(" | ".join(parts))
+
+            if len(current_rows) >= ROWS_PER_BLOCK:
+                blocks.append("\n".join(current_rows))
+                current_rows = []
+
+    if current_rows:
+        blocks.append("\n".join(current_rows))
+
+    logger.info("Parsed CSV %s: %d row blocks", filepath.name, len(blocks))
+    return "\n\n".join(blocks)
+
+
+def _parse_pptx(filepath: Path) -> str:
+    from unstructured.partition.pptx import partition_pptx
+
+    elements = partition_pptx(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_rtf(filepath: Path) -> str:
+    from unstructured.partition.rtf import partition_rtf
+
+    elements = partition_rtf(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_epub(filepath: Path) -> str:
+    from unstructured.partition.epub import partition_epub
+
+    elements = partition_epub(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_odt(filepath: Path) -> str:
+    from unstructured.partition.odt import partition_odt
+
+    elements = partition_odt(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_eml(filepath: Path) -> str:
+    from unstructured.partition.email import partition_email
+
+    elements = partition_email(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_msg(filepath: Path) -> str:
+    from unstructured.partition.msg import partition_msg
+
+    elements = partition_msg(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_json(filepath: Path) -> str:
+    from unstructured.partition.json import partition_json
+
+    elements = partition_json(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
+def _parse_xml(filepath: Path) -> str:
+    from unstructured.partition.xml import partition_xml
+
+    elements = partition_xml(str(filepath))
+    return "\n\n".join(el.text for el in elements if el.text)
+
+
 def _extract_metadata(filepath: Path, text: str, file_format: FileFormat) -> dict:
     metadata: dict = {
         "filename": filepath.name,
@@ -94,6 +243,17 @@ PARSERS = {
     FileFormat.DOCX: lambda fp, _dt: _parse_docx(fp),
     FileFormat.MD: lambda fp, _dt: _parse_md(fp),
     FileFormat.TXT: lambda fp, _dt: _parse_txt(fp),
+    FileFormat.XLSX: lambda fp, _dt: _parse_xlsx(fp),
+    FileFormat.IMAGE: lambda fp, _dt: _parse_image(fp),
+    FileFormat.CSV: lambda fp, _dt: _parse_csv(fp),
+    FileFormat.PPTX: lambda fp, _dt: _parse_pptx(fp),
+    FileFormat.RTF: lambda fp, _dt: _parse_rtf(fp),
+    FileFormat.EPUB: lambda fp, _dt: _parse_epub(fp),
+    FileFormat.ODT: lambda fp, _dt: _parse_odt(fp),
+    FileFormat.EML: lambda fp, _dt: _parse_eml(fp),
+    FileFormat.MSG: lambda fp, _dt: _parse_msg(fp),
+    FileFormat.JSON: lambda fp, _dt: _parse_json(fp),
+    FileFormat.XML: lambda fp, _dt: _parse_xml(fp),
 }
 
 
