@@ -22,10 +22,9 @@ from rag.agents.models import (
     QualificationTemplate,
 )
 from rag.agents.prompts import CLASSIFIER_PROMPT, ELIGIBILITY_PROMPT, INTERVIEWER_PLANNER_PROMPT
+from rag.agents.verticals import build_prompt_context, get_vertical
 
 logger = logging.getLogger(__name__)
-
-AVAILABLE_CATEGORIES = ["housing", "benefits", "general"]
 
 
 class DocumentIntakeUseCase:
@@ -56,11 +55,12 @@ class DocumentIntakeUseCase:
         self._session_steps[session_id].append(step)
         return step
 
-    async def start(self, statement: str) -> dict[str, Any]:
+    async def start(self, statement: str, vertical: str = "") -> dict[str, Any]:
         """Classify the statement, load template, ask the first question."""
         # Create a temporary session_id for step tracking
         session = IntakeSession(
             category="",
+            vertical=vertical,
             template_id="",
             status=IntakeStatus.IN_PROGRESS,
             current_field_index=0,
@@ -68,10 +68,10 @@ class DocumentIntakeUseCase:
         self._sessions[session.session_id] = session
 
         # Step 1: Classify
-        category = await self._classify(statement, session_id=session.session_id)
+        category = await self._classify(statement, session_id=session.session_id, vertical=vertical)
 
         # Step 2: Load template
-        template = await self._get_template(category)
+        template = await self._get_template(category, vertical=vertical)
         if not template:
             return {"error": f"No template found for category: {category}"}
 
@@ -181,11 +181,14 @@ class DocumentIntakeUseCase:
         template = self._templates.get(session.template_id)
         return self._session_response(session, template)
 
-    async def _classify(self, statement: str, session_id: str = "") -> str:
+    async def _classify(self, statement: str, session_id: str = "", vertical: str = "") -> str:
         """Classify a statement into a service category."""
+        v_config = get_vertical(vertical)
+        available_categories = v_config.uc4_categories
         prompt = CLASSIFIER_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             statement=statement,
-            categories=", ".join(AVAILABLE_CATEGORIES),
+            categories=", ".join(available_categories),
         )
         t0 = time.perf_counter()
         resp = await self.llm.generate_raw(prompt)
@@ -194,7 +197,7 @@ class DocumentIntakeUseCase:
         try:
             data = json.loads(resp.text)
             category = data.get("category", "general")
-            if category not in AVAILABLE_CATEGORIES:
+            if category not in available_categories:
                 category = "general"
         except (json.JSONDecodeError, KeyError):
             logger.warning("Classifier returned invalid JSON, defaulting to 'general'")
@@ -223,6 +226,7 @@ class DocumentIntakeUseCase:
         ) or "(none yet)"
 
         prompt = INTERVIEWER_PLANNER_PROMPT.format(
+            vertical_context=build_prompt_context(session.vertical),
             field_label=field.label,
             field_type=field.field_type,
             options_text=options_text,
@@ -259,6 +263,7 @@ class DocumentIntakeUseCase:
         )
 
         prompt = ELIGIBILITY_PROMPT.format(
+            vertical_context=build_prompt_context(session.vertical),
             category=session.category,
             template_name=template.name,
             answers=answers_text,
@@ -290,8 +295,16 @@ class DocumentIntakeUseCase:
 
         return self._session_response(session, template)
 
-    async def _get_template(self, category: str) -> QualificationTemplate | None:
-        """Get or cache a qualification template."""
+    async def _get_template(self, category: str, vertical: str = "") -> QualificationTemplate | None:
+        """Get or cache a qualification template. Check vertical templates first."""
+        # Check vertical-specific templates first
+        if vertical:
+            v_config = get_vertical(vertical)
+            for t in v_config.uc4_templates:
+                if t.category == category:
+                    return t
+
+        # Fallback to cached or scheduler
         if category in self._templates:
             for t in self._templates.values():
                 if t.category == category:
@@ -335,20 +348,21 @@ class DocumentIntakeUseCase:
 
     # --- Streaming generators ---
 
-    async def start_stream(self, statement: str) -> AsyncGenerator[dict, None]:
+    async def start_stream(self, statement: str, vertical: str = "") -> AsyncGenerator[dict, None]:
         """Classify + first question, yielding step events via SSE."""
         session = IntakeSession(
             category="",
+            vertical=vertical,
             template_id="",
             status=IntakeStatus.IN_PROGRESS,
             current_field_index=0,
         )
         self._sessions[session.session_id] = session
 
-        category = await self._classify(statement, session_id=session.session_id)
+        category = await self._classify(statement, session_id=session.session_id, vertical=vertical)
         yield {"type": "step", "data": self._session_steps[session.session_id][-1]}
 
-        template = await self._get_template(category)
+        template = await self._get_template(category, vertical=vertical)
         if not template:
             yield {"type": "error", "data": {"error": f"No template for {category}"}}
             return

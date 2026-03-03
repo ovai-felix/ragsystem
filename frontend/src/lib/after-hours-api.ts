@@ -10,7 +10,8 @@ export type AfterHoursSSEEvent =
 export async function* afterHoursCallStream(
   token: string,
   transcript: string,
-  phone: string = ""
+  phone: string = "",
+  vertical: string = "autotrader"
 ): AsyncGenerator<AfterHoursSSEEvent> {
   const res = await fetch(`${API_URL}/agent/after-hours/call/stream`, {
     method: "POST",
@@ -18,7 +19,7 @@ export async function* afterHoursCallStream(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ transcript, phone }),
+    body: JSON.stringify({ transcript, phone, vertical }),
   });
   if (!res.ok) throw new Error(await res.text());
 

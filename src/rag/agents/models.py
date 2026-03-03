@@ -64,6 +64,7 @@ class AgentState:
     agent_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     session_id: str = ""
     use_case: str = ""
+    vertical: str = ""
     status: AgentStatus = AgentStatus.IDLE
     query: str = ""
     steps: list[dict[str, Any]] = field(default_factory=list)
@@ -208,6 +209,7 @@ class IntakeStatus(str, Enum):
 class IntakeSession:
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     category: str = ""
+    vertical: str = ""
     template_id: str = ""
     status: IntakeStatus = IntakeStatus.IN_PROGRESS
     answers: dict[str, str] = field(default_factory=dict)

@@ -9,6 +9,7 @@ from typing import Any
 
 from rag.agents.models import AgentState, AgentStatus, PlannerAction, PlannerDecision
 from rag.agents.prompts import PLANNER_PROMPT
+from rag.agents.verticals import build_prompt_context
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ class PlannerNode:
         state.set_status(AgentStatus.PLANNING)
 
         prompt = PLANNER_PROMPT.format(
+            vertical_context=build_prompt_context(state.vertical),
             tool_descriptions=tool_descriptions,
             working_memory="\n".join(state.working_memory) or "(empty)",
             structured_data=json.dumps(state.structured_data, indent=2) if state.structured_data else "(empty)",

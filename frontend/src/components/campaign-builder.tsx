@@ -7,11 +7,12 @@ import type { CampaignCreateRequest } from "@/lib/types";
 interface CampaignBuilderProps {
   token: string;
   onCreated: () => void;
+  vertical?: string;
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8002";
 
-export function CampaignBuilder({ token, onCreated }: CampaignBuilderProps) {
+export function CampaignBuilder({ token, onCreated, vertical = "autotrader" }: CampaignBuilderProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [contactIds, setContactIds] = useState("");
@@ -36,6 +37,7 @@ export function CampaignBuilder({ token, onCreated }: CampaignBuilderProps) {
         .filter(Boolean),
       script_template: scriptTemplate.trim(),
       collection_name: collectionName.trim(),
+      vertical,
     };
 
     try {

@@ -14,6 +14,7 @@ from typing import Any
 from rag.agents.llm import AgentLLM
 from rag.agents.models import AgentState, AgentStatus, CallResult
 from rag.agents.prompts import POST_CALL_PROMPT, RESEARCH_AGENT_PROMPT, SCRIPT_PLANNER_PROMPT
+from rag.agents.verticals import build_prompt_context
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class OutboundCampaignUseCase:
         contact_id: str,
         campaign_context: str = "",
         collection_name: str = "",
+        vertical: str = "",
     ) -> dict[str, Any]:
         """Research a contact using CRM and RAG data."""
         from rag.agents.tools.crm_tools import crm_read
@@ -51,6 +53,7 @@ class OutboundCampaignUseCase:
         )
 
         prompt = RESEARCH_AGENT_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             contact_info=json.dumps(contact, indent=2),
             campaign_context=campaign_context,
             collection_name=collection_name or "default",
@@ -85,9 +88,11 @@ class OutboundCampaignUseCase:
         research_findings: dict[str, Any],
         campaign_objective: str = "",
         script_template: str = "",
+        vertical: str = "",
     ) -> dict[str, Any]:
         """Create a personalized call script."""
         prompt = SCRIPT_PLANNER_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             contact_name=contact.get("name", "Unknown"),
             contact_role=contact.get("role", ""),
             contact_company=contact.get("company", ""),
@@ -118,9 +123,11 @@ class OutboundCampaignUseCase:
         transcript: list[dict],
         contact_name: str = "",
         campaign_objective: str = "",
+        vertical: str = "",
     ) -> dict[str, Any]:
         """Analyze a completed call and prepare CRM updates."""
         prompt = POST_CALL_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             transcript=json.dumps(transcript, indent=2) if transcript else "(no transcript)",
             contact_name=contact_name,
             campaign_objective=campaign_objective,
@@ -150,6 +157,7 @@ class OutboundCampaignUseCase:
         script_template: str = "",
         collection_name: str = "",
         auto_call: bool = False,
+        vertical: str = "",
     ) -> CallResult:
         """Full pipeline for a single contact.
 
@@ -160,6 +168,7 @@ class OutboundCampaignUseCase:
             contact_id=contact_id,
             campaign_context=campaign_objective,
             collection_name=collection_name,
+            vertical=vertical,
         )
 
         if "error" in research_data:
@@ -173,6 +182,7 @@ class OutboundCampaignUseCase:
             research_findings=research_data.get("research", {}),
             campaign_objective=campaign_objective,
             script_template=script_template,
+            vertical=vertical,
         )
 
         if not auto_call:
@@ -207,6 +217,7 @@ class OutboundCampaignUseCase:
                 transcript=transcript,
                 contact_name=contact.get("name", ""),
                 campaign_objective=campaign_objective,
+                vertical=vertical,
             )
 
             # 5. CRM update

@@ -34,7 +34,8 @@ async function* parseSSE(response: Response): AsyncGenerator<IntakeSSEEvent> {
 
 export async function* intakeStartStream(
   token: string,
-  statement: string
+  statement: string,
+  vertical: string = "autotrader"
 ): AsyncGenerator<IntakeSSEEvent> {
   const res = await fetch(`${API_URL}/agent/intake/start/stream`, {
     method: "POST",
@@ -42,7 +43,7 @@ export async function* intakeStartStream(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ statement }),
+    body: JSON.stringify({ statement, vertical }),
   });
   if (!res.ok) throw new Error(await res.text());
   yield* parseSSE(res);
@@ -67,7 +68,8 @@ export async function* intakeAnswerStream(
 
 export async function intakeStart(
   token: string,
-  statement: string
+  statement: string,
+  vertical: string = "autotrader"
 ): Promise<IntakeSessionResponse> {
   const res = await fetch(`${API_URL}/agent/intake/start`, {
     method: "POST",
@@ -75,7 +77,7 @@ export async function intakeStart(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ statement }),
+    body: JSON.stringify({ statement, vertical }),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();

@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { CampaignBuilder } from "@/components/campaign-builder";
 import { CampaignStatus } from "@/components/campaign-status";
-import type { Campaign } from "@/lib/types";
+import { VerticalSelector } from "@/components/vertical-selector";
+import { usePersistedState } from "@/lib/use-persisted-state";
+import type { Campaign, VerticalId } from "@/lib/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8002";
 
@@ -14,6 +16,7 @@ export default function CampaignsPage() {
   const router = useRouter();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [showBuilder, setShowBuilder] = useState(false);
+  const [vertical, setVertical] = usePersistedState<VerticalId>("rag_vertical", "autotrader");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -46,7 +49,8 @@ export default function CampaignsPage() {
     <div className="container mx-auto max-w-3xl py-8 px-4 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Campaigns</h1>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <VerticalSelector vertical={vertical} onVerticalChange={setVertical} />
           <button
             onClick={() => router.push("/chat")}
             className="text-sm text-muted-foreground hover:text-foreground"
@@ -67,6 +71,7 @@ export default function CampaignsPage() {
           <h2 className="text-lg font-semibold mb-4">Create Campaign</h2>
           <CampaignBuilder
             token={token}
+            vertical={vertical}
             onCreated={() => {
               setShowBuilder(false);
               fetchCampaigns();

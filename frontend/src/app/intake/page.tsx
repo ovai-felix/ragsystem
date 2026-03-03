@@ -4,10 +4,14 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { IntakeForm } from "@/components/intake-form";
+import { VerticalSelector } from "@/components/vertical-selector";
+import { usePersistedState } from "@/lib/use-persisted-state";
+import type { VerticalId } from "@/lib/types";
 
 export default function IntakePage() {
   const { token } = useAuth();
   const router = useRouter();
+  const [vertical, setVertical] = usePersistedState<VerticalId>("rag_vertical", "autotrader");
 
   useEffect(() => {
     if (!token) router.replace("/login");
@@ -24,15 +28,18 @@ export default function IntakePage() {
             Guided qualification and appointment scheduling
           </p>
         </div>
-        <button
-          onClick={() => router.push("/agents")}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          Back to Agents
-        </button>
+        <div className="flex items-center gap-3">
+          <VerticalSelector vertical={vertical} onVerticalChange={setVertical} />
+          <button
+            onClick={() => router.push("/agents")}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            Back to Agents
+          </button>
+        </div>
       </div>
 
-      <IntakeForm token={token} />
+      <IntakeForm token={token} vertical={vertical} />
     </div>
   );
 }

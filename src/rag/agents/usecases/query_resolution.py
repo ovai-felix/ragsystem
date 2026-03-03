@@ -41,12 +41,14 @@ class QueryResolutionUseCase:
         query: str,
         session_id: str = "",
         history: list[dict[str, str]] | None = None,
+        vertical: str = "",
     ) -> AgentState:
         """Run a multi-step query resolution."""
         state = AgentState(
             query=query,
             session_id=session_id,
             use_case="query_resolution",
+            vertical=vertical,
             history=history or [],
         )
 
@@ -60,12 +62,13 @@ class QueryResolutionUseCase:
         )
         return state
 
-    async def run_stream(self, query: str, session_id: str = "", history: list[dict[str, str]] | None = None):
+    async def run_stream(self, query: str, session_id: str = "", history: list[dict[str, str]] | None = None, vertical: str = ""):
         """Run with streaming step events."""
         state = AgentState(
             query=query,
             session_id=session_id,
             use_case="query_resolution",
+            vertical=vertical,
             history=history or [],
         )
 

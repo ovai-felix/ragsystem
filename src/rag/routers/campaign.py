@@ -33,6 +33,7 @@ class CampaignCreateRequest(BaseModel):
     contact_ids: list[str] = Field(default_factory=list)
     script_template: str = ""
     collection_name: str = ""
+    vertical: str = "autotrader"
 
 
 class CampaignResponse(BaseModel):

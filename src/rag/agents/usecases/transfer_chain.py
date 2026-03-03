@@ -14,6 +14,7 @@ from typing import Any
 from rag.agents.llm import AgentLLM
 from rag.agents.models import AgentState, AgentStatus
 from rag.agents.prompts import MERGER_PROMPT, ROUTER_PROMPT
+from rag.agents.verticals import build_prompt_context
 
 logger = logging.getLogger(__name__)
 
@@ -29,11 +30,13 @@ class TransferChainUseCase:
         query: str,
         session_id: str = "",
         history: list[dict[str, str]] | None = None,
+        vertical: str = "",
     ) -> AgentState:
         state = AgentState(
             query=query,
             session_id=session_id,
             use_case="transfer_chain",
+            vertical=vertical,
             history=history or [],
         )
 
@@ -49,7 +52,7 @@ class TransferChainUseCase:
         state.add_step(node="discover", collections=collections)
 
         # Step 2: Route query to relevant collections
-        routing = await self._route_query(query, collections)
+        routing = await self._route_query(query, collections, vertical=vertical)
         state.add_step(
             node="router",
             selected_collections=routing["collections"],
@@ -71,7 +74,7 @@ class TransferChainUseCase:
         state.structured_data["collection_results"] = results
 
         # Step 4: Merge and synthesize
-        final_answer = await self._merge_results(query, results)
+        final_answer = await self._merge_results(query, results, vertical=vertical)
         state.final_answer = final_answer
         state.set_status(AgentStatus.DONE)
 
@@ -85,12 +88,13 @@ class TransferChainUseCase:
         )
         return state
 
-    async def run_stream(self, query: str, session_id: str = "", history: list[dict[str, str]] | None = None):
+    async def run_stream(self, query: str, session_id: str = "", history: list[dict[str, str]] | None = None, vertical: str = ""):
         """Stream step events for the transfer chain."""
         state = AgentState(
             query=query,
             session_id=session_id,
             use_case="transfer_chain",
+            vertical=vertical,
             history=history or [],
         )
 
@@ -107,7 +111,7 @@ class TransferChainUseCase:
             return
 
         # Step 2: Route
-        routing = await self._route_query(query, collections)
+        routing = await self._route_query(query, collections, vertical=vertical)
         step_data = {
             "node": "router",
             "selected_collections": routing["collections"],
@@ -131,7 +135,7 @@ class TransferChainUseCase:
         yield {"type": "step", "data": step_data}
 
         # Step 4: Merge
-        final_answer = await self._merge_results(query, results)
+        final_answer = await self._merge_results(query, results, vertical=vertical)
         state.final_answer = final_answer
         state.set_status(AgentStatus.DONE)
         yield {"type": "done", "data": {"answer": final_answer, "steps": state.step_count}}
@@ -157,9 +161,10 @@ class TransferChainUseCase:
             logger.warning("Collection discovery failed: %s", e)
             return ["general"]
 
-    async def _route_query(self, query: str, collections: list[str]) -> dict[str, Any]:
+    async def _route_query(self, query: str, collections: list[str], vertical: str = "") -> dict[str, Any]:
         """Use LLM to classify query into relevant collections."""
         prompt = ROUTER_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             collections="\n".join(f"- {c}" for c in collections),
             query=query,
         )
@@ -206,7 +211,7 @@ class TransferChainUseCase:
 
         return results
 
-    async def _merge_results(self, query: str, results: dict[str, Any]) -> str:
+    async def _merge_results(self, query: str, results: dict[str, Any], vertical: str = "") -> str:
         """Synthesize results from multiple collections into a unified answer."""
         # Format results for the merger prompt
         formatted = []
@@ -222,6 +227,7 @@ class TransferChainUseCase:
                 formatted.append(f"Collection '{collection}': (no results)")
 
         prompt = MERGER_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             query=query,
             collection_results="\n\n".join(formatted),
         )

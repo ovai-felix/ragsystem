@@ -24,6 +24,7 @@ class AgentQueryRequest(BaseModel):
     history: list[dict[str, str]] = Field(default_factory=list)
     max_steps: int = 5
     use_case: str = "auto"  # "auto", "query_resolution", "transfer_chain"
+    vertical: str = "autotrader"
 
 
 class AgentStepEvent(BaseModel):
@@ -71,6 +72,7 @@ async def agent_query(
         query=req.query,
         session_id=req.session_id,
         history=req.history,
+        vertical=req.vertical,
     )
 
     return AgentQueryResponse(
@@ -96,10 +98,15 @@ async def agent_query_stream(
             query=req.query,
             session_id=req.session_id,
             history=req.history,
+            vertical=req.vertical,
         ):
             yield f"data: {json.dumps(event, default=str)}\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/voice/query")
@@ -113,6 +120,7 @@ async def agent_voice_query(
         query=req.query,
         session_id=req.session_id,
         history=req.history,
+        vertical=req.vertical,
     )
 
     return AgentQueryResponse(
@@ -123,6 +131,13 @@ async def agent_voice_query(
         status=state.status.value,
         tokens_total=state.tokens_total,
     )
+
+
+@router.get("/verticals")
+async def list_verticals():
+    """Return available verticals for the frontend dropdown."""
+    from rag.agents.verticals import get_vertical_list
+    return get_vertical_list()
 
 
 @router.post("/confirm/{agent_id}")
@@ -173,6 +188,7 @@ async def agent_websocket(ws: WebSocket):
                     session_id=msg.get("session_id", ""),
                     max_steps=msg.get("max_steps", 5),
                     use_case=msg.get("use_case", "auto"),
+                    vertical=msg.get("vertical", "autotrader"),
                 )
                 uc = _build_use_case(req)
                 try:
@@ -180,6 +196,7 @@ async def agent_websocket(ws: WebSocket):
                         query=req.query,
                         session_id=req.session_id,
                         history=req.history,
+                        vertical=req.vertical,
                     ):
                         await ws.send_json(event)
                 except Exception as e:

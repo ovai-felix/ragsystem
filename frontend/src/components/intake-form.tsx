@@ -9,9 +9,10 @@ import { useActivity } from "@/lib/activity-context";
 
 interface IntakeFormProps {
   token: string;
+  vertical?: string;
 }
 
-export function IntakeForm({ token }: IntakeFormProps) {
+export function IntakeForm({ token, vertical = "autotrader" }: IntakeFormProps) {
   const [statement, setStatement] = useState("");
   const [answer, setAnswer] = useState("");
   const [session, setSession] = useState<IntakeSessionResponse | null>(null);
@@ -33,7 +34,7 @@ export function IntakeForm({ token }: IntakeFormProps) {
     setError("");
     setSteps([]);
     try {
-      for await (const event of intakeStartStream(token, statement)) {
+      for await (const event of intakeStartStream(token, statement, vertical)) {
         if (event.type === "step") {
           setSteps((prev) => [...prev, event.data]);
           addEvent("intake", event.data);

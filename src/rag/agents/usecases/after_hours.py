@@ -26,6 +26,7 @@ from rag.agents.prompts import (
     REPORTING_PROMPT,
     TRIAGE_PROMPT,
 )
+from rag.agents.verticals import build_prompt_context, get_vertical
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ class AfterHoursUseCase:
         return self.hours_config.is_after_hours(now)
 
     async def handle_call(
-        self, transcript: str, phone: str = ""
+        self, transcript: str, phone: str = "", vertical: str = ""
     ) -> dict[str, Any]:
         """Process an after-hours call through the full pipeline."""
         # Pre-create call for step tracking
@@ -74,7 +75,7 @@ class AfterHoursUseCase:
 
         # Step 1: Greeting / Intent classification
         t0 = time.perf_counter()
-        intent_data = await self._classify_intent(transcript)
+        intent_data = await self._classify_intent(transcript, vertical=vertical)
         latency = (time.perf_counter() - t0) * 1000
         intent = intent_data.get("intent", "capture")
         topic = intent_data.get("topic", "")
@@ -83,9 +84,17 @@ class AfterHoursUseCase:
 
         # Step 2: Triage
         t0 = time.perf_counter()
-        triage_data = await self._triage(intent, topic, urgency, transcript)
+        triage_data = await self._triage(intent, topic, urgency, transcript, vertical=vertical)
         latency = (time.perf_counter() - t0) * 1000
         route = triage_data.get("route", intent)
+
+        # Check vertical-specific escalation keywords
+        if vertical:
+            v_config = get_vertical(vertical)
+            transcript_lower = transcript.lower()
+            if any(kw in transcript_lower for kw in v_config.uc5_escalation_keywords):
+                route = "escalate"
+                triage_data["escalation_reason"] = v_config.uc5_escalation_reason
         priority = triage_data.get("priority", "normal")
         self._emit_step(call_id, "triage", f"Route: {route}, priority: {priority}", latency)
 
@@ -96,7 +105,7 @@ class AfterHoursUseCase:
         if route == "resolve":
             t0 = time.perf_counter()
             result = await self._resolve(
-                triage_data.get("question_for_rag", transcript)
+                triage_data.get("question_for_rag", transcript), vertical=vertical
             )
             latency = (time.perf_counter() - t0) * 1000
             call.summary = topic
@@ -106,9 +115,14 @@ class AfterHoursUseCase:
 
         elif route == "capture":
             t0 = time.perf_counter()
+            capture_fields = triage_data.get("capture_fields", ["name", "phone", "reason"])
+            if vertical:
+                v_config = get_vertical(vertical)
+                capture_fields = v_config.uc5_capture_fields
             result = await self._capture(
                 transcript,
-                triage_data.get("capture_fields", ["name", "phone", "reason"]),
+                capture_fields,
+                vertical=vertical,
             )
             latency = (time.perf_counter() - t0) * 1000
             call.summary = result.get("summary", topic)
@@ -145,7 +159,7 @@ class AfterHoursUseCase:
         }
 
     async def generate_morning_report(
-        self, date: str = ""
+        self, date: str = "", vertical: str = ""
     ) -> dict[str, Any]:
         """Generate a morning report for the given date's calls."""
         if not date:
@@ -176,6 +190,7 @@ class AfterHoursUseCase:
             )
 
         prompt = REPORTING_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             date=date,
             total_calls=len(calls),
             call_summaries="\n".join(call_texts),
@@ -213,7 +228,7 @@ class AfterHoursUseCase:
         return result
 
     async def handle_call_stream(
-        self, transcript: str, phone: str = ""
+        self, transcript: str, phone: str = "", vertical: str = ""
     ) -> AsyncGenerator[dict, None]:
         """Process call with SSE step events."""
         call = CallSummary(phone=phone, intent="", triage_priority="normal")
@@ -221,7 +236,7 @@ class AfterHoursUseCase:
 
         # Intent
         t0 = time.perf_counter()
-        intent_data = await self._classify_intent(transcript)
+        intent_data = await self._classify_intent(transcript, vertical=vertical)
         latency = (time.perf_counter() - t0) * 1000
         intent = intent_data.get("intent", "capture")
         topic = intent_data.get("topic", "")
@@ -231,10 +246,19 @@ class AfterHoursUseCase:
 
         # Triage
         t0 = time.perf_counter()
-        triage_data = await self._triage(intent, topic, urgency, transcript)
+        triage_data = await self._triage(intent, topic, urgency, transcript, vertical=vertical)
         latency = (time.perf_counter() - t0) * 1000
         route = triage_data.get("route", intent)
         priority = triage_data.get("priority", "normal")
+
+        # Check vertical-specific escalation keywords
+        if vertical:
+            v_config = get_vertical(vertical)
+            transcript_lower = transcript.lower()
+            if any(kw in transcript_lower for kw in v_config.uc5_escalation_keywords):
+                route = "escalate"
+                triage_data["escalation_reason"] = v_config.uc5_escalation_reason
+
         step = self._emit_step(call_id, "triage", f"Route: {route}, priority: {priority}", latency)
         yield {"type": "step", "data": step}
 
@@ -243,7 +267,7 @@ class AfterHoursUseCase:
 
         if route == "resolve":
             t0 = time.perf_counter()
-            result = await self._resolve(triage_data.get("question_for_rag", transcript))
+            result = await self._resolve(triage_data.get("question_for_rag", transcript), vertical=vertical)
             latency = (time.perf_counter() - t0) * 1000
             call.summary = topic
             call.resolution = result.get("answer", "")
@@ -253,7 +277,11 @@ class AfterHoursUseCase:
 
         elif route == "capture":
             t0 = time.perf_counter()
-            result = await self._capture(transcript, triage_data.get("capture_fields", ["name", "phone", "reason"]))
+            capture_fields = triage_data.get("capture_fields", ["name", "phone", "reason"])
+            if vertical:
+                v_cfg = get_vertical(vertical)
+                capture_fields = v_cfg.uc5_capture_fields
+            result = await self._capture(transcript, capture_fields, vertical=vertical)
             latency = (time.perf_counter() - t0) * 1000
             call.summary = result.get("summary", topic)
             call.resolution = json.dumps(result.get("captured", {}))
@@ -304,9 +332,12 @@ class AfterHoursUseCase:
             "escalation_phone": self.escalation_phone,
         }
 
-    async def _classify_intent(self, transcript: str) -> dict[str, Any]:
+    async def _classify_intent(self, transcript: str, vertical: str = "") -> dict[str, Any]:
         """Classify caller intent from transcript."""
-        prompt = GREETING_INTENT_PROMPT.format(transcript=transcript)
+        prompt = GREETING_INTENT_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
+            transcript=transcript,
+        )
         resp = await self.llm.generate_raw(prompt)
 
         try:
@@ -315,11 +346,12 @@ class AfterHoursUseCase:
             return {"intent": "capture", "topic": transcript[:100], "urgency": "normal"}
 
     async def _triage(
-        self, intent: str, topic: str, urgency: str, transcript: str
+        self, intent: str, topic: str, urgency: str, transcript: str, vertical: str = ""
     ) -> dict[str, Any]:
         """Triage the call to determine routing."""
         prompt = TRIAGE_PROMPT.format(
-            intent=intent, topic=topic, urgency=urgency, transcript=transcript
+            vertical_context=build_prompt_context(vertical),
+            intent=intent, topic=topic, urgency=urgency, transcript=transcript,
         )
         resp = await self.llm.generate_raw(prompt)
 
@@ -334,13 +366,13 @@ class AfterHoursUseCase:
                 "escalation_reason": "",
             }
 
-    async def _resolve(self, question: str) -> dict[str, Any]:
+    async def _resolve(self, question: str, vertical: str = "") -> dict[str, Any]:
         """Resolve a query using QueryResolutionUseCase."""
         try:
             from rag.agents.usecases.query_resolution import QueryResolutionUseCase
 
             uc = QueryResolutionUseCase()
-            state = await uc.run(question)
+            state = await uc.run(question, vertical=vertical)
             return {
                 "answer": state.final_answer or "I could not find a specific answer.",
                 "steps": state.step_count,
@@ -350,10 +382,11 @@ class AfterHoursUseCase:
             return {"answer": f"I was unable to look that up: {e}", "steps": 0}
 
     async def _capture(
-        self, transcript: str, capture_fields: list[str]
+        self, transcript: str, capture_fields: list[str], vertical: str = ""
     ) -> dict[str, Any]:
         """Capture caller information from transcript."""
         prompt = CAPTURE_PROMPT.format(
+            vertical_context=build_prompt_context(vertical),
             transcript=transcript,
             capture_fields=", ".join(capture_fields),
         )

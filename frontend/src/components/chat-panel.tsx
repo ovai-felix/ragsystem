@@ -7,6 +7,7 @@ import { ChatMessage } from "@/components/chat-message";
 import { chatStreamFetch, voiceSTT, voiceChat, ApiError } from "@/lib/api";
 import { agentQueryStream } from "@/lib/agent-api";
 import { parseSSE } from "@/lib/sse";
+import { useActivity } from "@/lib/activity-context";
 import type { ChatMessage as ChatMessageType, ChatMode, Citation, AgentStepEvent, AgentSSEEvent, AgentConfirmation } from "@/lib/types";
 
 interface ChatPanelProps {
@@ -23,6 +24,7 @@ interface ChatPanelProps {
   voiceId?: string | null;
   queryMode?: "standard" | "agent";
   onConfirmationRequired?: (confirmation: AgentConfirmation) => void;
+  vertical?: string;
 }
 
 export function ChatPanel({
@@ -39,9 +41,11 @@ export function ChatPanel({
   voiceId = null,
   queryMode = "standard",
   onConfirmationRequired,
+  vertical = "autotrader",
 }: ChatPanelProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isVoiceProcessing, setIsVoiceProcessing] = useState(false);
+  const { addEvent } = useActivity();
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -110,9 +114,10 @@ export function ChatPanel({
       try {
         await agentQueryStream(
           token,
-          { query, session_id: sessionId },
+          { query, session_id: sessionId, vertical },
           (event: AgentSSEEvent) => {
             if (event.type === "step") {
+              addEvent(event.data.use_case || "query", event.data);
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
@@ -120,11 +125,19 @@ export function ChatPanel({
                     : m,
                 ),
               );
+            } else if (event.type === "token") {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: m.content + event.data.content }
+                    : m,
+                ),
+              );
             } else if (event.type === "done") {
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
-                    ? { ...m, content: event.data.answer, isStreaming: false }
+                    ? { ...m, isStreaming: false }
                     : m,
                 ),
               );
@@ -166,7 +179,7 @@ export function ChatPanel({
         );
       }
     },
-    [sessionId, token, setMessages],
+    [sessionId, token, setMessages, addEvent, vertical],
   );
 
   const handleSend = useCallback(

@@ -162,12 +162,24 @@ export interface PhoneConfig {
   available: boolean;
 }
 
+// Vertical types
+export type VerticalId = "autotrader" | "bat" | "deanza" | "kaiser" | "zillow";
+
+export const VERTICAL_OPTIONS: { id: VerticalId; display_name: string }[] = [
+  { id: "autotrader", display_name: "AutoTrader" },
+  { id: "bat", display_name: "Bring a Trailer" },
+  { id: "deanza", display_name: "De Anza College" },
+  { id: "kaiser", display_name: "Kaiser Permanente" },
+  { id: "zillow", display_name: "Zillow" },
+];
+
 // Agent types
 export interface AgentQueryRequest {
   query: string;
   session_id?: string;
   history?: { role: string; content: string }[];
   max_steps?: number;
+  vertical?: string;
 }
 
 export interface AgentStepEvent {
@@ -233,6 +245,7 @@ export interface CampaignCreateRequest {
   contact_ids: string[];
   script_template: string;
   collection_name: string;
+  vertical?: string;
 }
 
 // Intake types (UC4)

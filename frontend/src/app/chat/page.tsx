@@ -13,39 +13,13 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { ConfirmationModal } from "@/components/confirmation-modal";
 import { ActivityLog } from "@/components/activity-log";
-import type { ChatMessage, ChatMode, PhoneConfig, AgentConfirmation } from "@/lib/types";
+import { VerticalSelector } from "@/components/vertical-selector";
+import { usePersistedState } from "@/lib/use-persisted-state";
+import type { ChatMessage, ChatMode, PhoneConfig, AgentConfirmation, VerticalId } from "@/lib/types";
 import { getPhoneConfig } from "@/lib/api";
 import { agentConfirm } from "@/lib/agent-api";
 
 type QueryMode = "standard" | "agent";
-
-function usePersistedState<T>(key: string, defaultValue: T): [T, (v: T) => void] {
-  const [value, setValue] = useState<T>(defaultValue);
-
-  // Hydrate from localStorage after mount to avoid SSR mismatch
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(key);
-      if (stored) setValue(JSON.parse(stored));
-    } catch {
-      // ignore
-    }
-  }, [key]);
-
-  const set = useCallback(
-    (v: T) => {
-      setValue(v);
-      try {
-        localStorage.setItem(key, JSON.stringify(v));
-      } catch {
-        // ignore
-      }
-    },
-    [key],
-  );
-
-  return [value, set];
-}
 
 export default function ChatPage() {
   const { token, logout } = useAuth();
@@ -63,6 +37,7 @@ export default function ChatPage() {
   );
   const [phoneConfig, setPhoneConfig] = useState<PhoneConfig | null>(null);
   const [queryMode, setQueryMode] = usePersistedState<QueryMode>("rag_query_mode", "standard");
+  const [vertical, setVertical] = usePersistedState<VerticalId>("rag_vertical", "autotrader");
   const [pendingConfirmation, setPendingConfirmation] = useState<AgentConfirmation | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
 
@@ -142,6 +117,7 @@ export default function ChatPage() {
         <div className="flex items-center justify-between border-b px-4 py-2">
           <div className="flex items-center gap-3">
             <ModeToggle mode={chatMode} onModeChange={setChatMode} />
+            <VerticalSelector vertical={vertical} onVerticalChange={setVertical} />
             <button
               onClick={() => setQueryMode(queryMode === "standard" ? "agent" : "standard")}
               className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
@@ -186,6 +162,7 @@ export default function ChatPage() {
           voiceId={selectedVoiceId}
           queryMode={queryMode}
           onConfirmationRequired={setPendingConfirmation}
+          vertical={vertical}
         />
       </main>
 

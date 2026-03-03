@@ -36,6 +36,7 @@ def set_after_hours_uc(uc) -> None:
 class AfterHoursCallRequest(BaseModel):
     transcript: str
     phone: str = ""
+    vertical: str = "autotrader"
 
 
 class AfterHoursCallResponse(BaseModel):
@@ -96,7 +97,7 @@ async def after_hours_call(
 ):
     """Process an after-hours call."""
     uc = get_after_hours_uc()
-    result = await uc.handle_call(req.transcript, req.phone)
+    result = await uc.handle_call(req.transcript, req.phone, vertical=req.vertical)
     if "error" in result:
         raise HTTPException(status_code=400, detail=result["error"])
     return result
@@ -111,10 +112,14 @@ async def after_hours_call_stream(
     uc = get_after_hours_uc()
 
     async def event_stream():
-        async for event in uc.handle_call_stream(req.transcript, req.phone):
+        async for event in uc.handle_call_stream(req.transcript, req.phone, vertical=req.vertical):
             yield f"data: {json.dumps(event, default=str)}\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/status", response_model=AfterHoursStatusResponse)

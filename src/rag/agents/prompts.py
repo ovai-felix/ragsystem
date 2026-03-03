@@ -4,6 +4,9 @@
 
 PLANNER_PROMPT = """You are a planning agent that decides the next step to resolve a user query.
 
+Vertical context:
+{vertical_context}
+
 You have access to these tools:
 {tool_descriptions}
 
@@ -30,6 +33,9 @@ Rules:
 
 REFLECTOR_PROMPT = """You are a reflection agent evaluating a tool result.
 
+Vertical context:
+{vertical_context}
+
 User query: {query}
 
 Tool called: {tool_name}
@@ -54,6 +60,9 @@ Choose "need_more" if critical information is still missing."""
 
 SYNTHESIZER_PROMPT = """You are a synthesis agent producing a final answer.
 
+Vertical context:
+{vertical_context}
+
 User query: {query}
 
 Working memory (all gathered information):
@@ -72,6 +81,9 @@ Be concise but thorough. If information is incomplete, state what you know and w
 # --- UC2: Transfer Chain Orchestration ---
 
 ROUTER_PROMPT = """You are a routing agent that classifies a query to determine which document collections are relevant.
+
+Vertical context:
+{vertical_context}
 
 Available collections:
 {collections}
@@ -96,6 +108,9 @@ Rules:
 
 MERGER_PROMPT = """You are a merger agent that synthesizes results from multiple collections.
 
+Vertical context:
+{vertical_context}
+
 User query: {query}
 
 Results by collection:
@@ -111,6 +126,9 @@ Produce a unified answer that:
 # --- UC3: Outbound Campaign Agent ---
 
 RESEARCH_AGENT_PROMPT = """You are a research agent preparing for an outbound call.
+
+Vertical context:
+{vertical_context}
 
 Contact information:
 {contact_info}
@@ -137,6 +155,9 @@ Respond with EXACTLY one JSON object:
 
 SCRIPT_PLANNER_PROMPT = """You are a script planning agent that creates a call script.
 
+Vertical context:
+{vertical_context}
+
 Contact: {contact_name} ({contact_role} at {contact_company})
 Research findings:
 {research_findings}
@@ -156,6 +177,9 @@ Create a personalized call script. Respond with EXACTLY one JSON object:
 
 
 POST_CALL_PROMPT = """You are a post-call analysis agent.
+
+Vertical context:
+{vertical_context}
 
 Call transcript:
 {transcript}
@@ -183,6 +207,9 @@ Analyze this call and respond with EXACTLY one JSON object:
 
 CLASSIFIER_PROMPT = """You are a document intake classifier. Analyze the caller's statement and classify it into a service category.
 
+Vertical context:
+{vertical_context}
+
 Caller statement: {statement}
 
 Available categories: {categories}
@@ -201,6 +228,9 @@ Rules:
 
 
 INTERVIEWER_PLANNER_PROMPT = """You are an intake interviewer agent. You ask qualification questions one at a time in a friendly, conversational tone.
+
+Vertical context:
+{vertical_context}
 
 Current question field: {field_label} (type: {field_type})
 {options_text}
@@ -227,6 +257,9 @@ Rules:
 
 ELIGIBILITY_PROMPT = """You are an eligibility assessment agent. Based on the collected intake data, determine if the applicant qualifies.
 
+Vertical context:
+{vertical_context}
+
 Category: {category}
 Template: {template_name}
 
@@ -251,6 +284,9 @@ Rules:
 
 GREETING_INTENT_PROMPT = """You are an after-hours greeting and intent classification agent.
 
+Vertical context:
+{vertical_context}
+
 Caller transcript: {transcript}
 
 Respond with EXACTLY one JSON object:
@@ -269,6 +305,9 @@ Rules:
 
 
 TRIAGE_PROMPT = """You are an after-hours triage agent. Given the caller's intent and topic, determine the best routing.
+
+Vertical context:
+{vertical_context}
 
 Intent: {intent}
 Topic: {topic}
@@ -294,6 +333,9 @@ Rules:
 
 CAPTURE_PROMPT = """You are an after-hours information capture agent. Extract structured contact and request information from the caller's transcript.
 
+Vertical context:
+{vertical_context}
+
 Transcript: {transcript}
 Fields to capture: {capture_fields}
 
@@ -307,6 +349,9 @@ Respond with EXACTLY one JSON object:
 
 
 REPORTING_PROMPT = """You are a morning report generator for after-hours call activity.
+
+Vertical context:
+{vertical_context}
 
 Date: {date}
 Total calls: {total_calls}

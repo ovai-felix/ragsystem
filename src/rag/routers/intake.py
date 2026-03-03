@@ -35,6 +35,7 @@ def set_intake_uc(uc) -> None:
 
 class IntakeStartRequest(BaseModel):
     statement: str
+    vertical: str = "autotrader"
 
 
 class IntakeAnswerRequest(BaseModel):
@@ -79,7 +80,7 @@ async def intake_start(
 ):
     """Start a new intake session by classifying the caller's statement."""
     uc = get_intake_uc()
-    result = await uc.start(req.statement)
+    result = await uc.start(req.statement, vertical=req.vertical)
     if "error" in result:
         raise HTTPException(status_code=400, detail=result["error"])
     return result
@@ -94,10 +95,14 @@ async def intake_start_stream(
     uc = get_intake_uc()
 
     async def event_stream():
-        async for event in uc.start_stream(req.statement):
+        async for event in uc.start_stream(req.statement, vertical=req.vertical):
             yield f"data: {json.dumps(event, default=str)}\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/{session_id}/answer", response_model=IntakeSessionResponse)
@@ -127,7 +132,11 @@ async def intake_answer_stream(
         async for event in uc.answer_stream(session_id, req.response):
             yield f"data: {json.dumps(event, default=str)}\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/{session_id}/schedule", response_model=IntakeSessionResponse)

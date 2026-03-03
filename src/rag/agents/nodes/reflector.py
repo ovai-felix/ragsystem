@@ -9,6 +9,7 @@ from typing import Any
 
 from rag.agents.models import AgentState, AgentStatus
 from rag.agents.prompts import REFLECTOR_PROMPT
+from rag.agents.verticals import build_prompt_context
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ class ReflectorNode:
             return state
 
         prompt = REFLECTOR_PROMPT.format(
+            vertical_context=build_prompt_context(state.vertical),
             query=state.query,
             tool_name=last_result.get("tool_name", "unknown"),
             tool_args=json.dumps(last_result.get("tool_args", {})),
