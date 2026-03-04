@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     embedding_model: str = "text-embedding-3-large"
     embedding_dimensions: int = 3072
     embedding_batch_size: int = 20
-    embedding_cache_path: Path = Path("data/embedding_cache.json")
+    embedding_cache_path: Path = Path("data/embedding_cache.npz")
 
     chunk_size_tokens: int = 768
     chunk_overlap_tokens: int = 100

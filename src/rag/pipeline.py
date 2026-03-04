@@ -57,11 +57,31 @@ def run_ingestion(
     result.chunks_created = len(all_chunks)
 
     if all_chunks:
-        embedder = Embedder(cfg)
-        embeddings = embedder.embed_chunks(all_chunks)
+        # Local dedup (identical rows in CSV produce the same chunk_id)
+        seen: set[str] = set()
+        unique_chunks = []
+        for c in all_chunks:
+            if c.chunk_id not in seen:
+                seen.add(c.chunk_id)
+                unique_chunks.append(c)
+        if len(unique_chunks) < len(all_chunks):
+            logger.info("Deduplicated %d → %d unique chunks", len(all_chunks), len(unique_chunks))
+        all_chunks = unique_chunks
 
+        # ChromaDB dedup — skip already-ingested chunks
         store = VectorStore(cfg)
-        store.upsert_chunks(all_chunks, embeddings)
+        all_ids = [c.chunk_id for c in all_chunks]
+        existing_ids = store.get_existing_ids(all_ids)
+        new_chunks = [c for c in all_chunks if c.chunk_id not in existing_ids]
+        skipped = len(all_chunks) - len(new_chunks)
+
+        if skipped:
+            logger.info("Skipping %d existing chunks, %d new to embed", skipped, len(new_chunks))
+
+        if new_chunks:
+            embedder = Embedder(cfg)
+            embeddings = embedder.embed_chunks(new_chunks)
+            store.upsert_chunks(new_chunks, embeddings)
 
         bm25 = BM25Index()
         bm25.build(all_chunks)

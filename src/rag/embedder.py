@@ -1,10 +1,10 @@
 import hashlib
-import json
 import logging
 import time
 from collections import OrderedDict
 from pathlib import Path
 
+import numpy as np
 from openai import OpenAI
 
 from rag.config import Settings, settings
@@ -28,18 +28,28 @@ class Embedder:
 
     def _load_cache(self) -> None:
         path = self._cache_path()
-        if path.exists():
+        if path.exists() and path.stat().st_size > 0:
             try:
-                self._cache = json.loads(path.read_text(encoding="utf-8"))
+                data = np.load(path, allow_pickle=False)
+                ids = data["ids"].tolist()
+                embeddings = data["embeddings"]
+                self._cache = {
+                    cid: embeddings[i].tolist()
+                    for i, cid in enumerate(ids)
+                }
                 logger.info("Loaded %d cached embeddings", len(self._cache))
-            except (json.JSONDecodeError, OSError) as e:
+            except (ValueError, OSError, KeyError) as e:
                 logger.warning("Failed to load embedding cache: %s", e)
                 self._cache = {}
 
     def _save_cache(self) -> None:
         path = self._cache_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(self._cache), encoding="utf-8")
+        if not self._cache:
+            return
+        ids = np.array(list(self._cache.keys()), dtype=str)
+        embeddings = np.array(list(self._cache.values()), dtype=np.float32)
+        np.savez_compressed(path, ids=ids, embeddings=embeddings)
 
     def _call_api(self, texts: list[str]) -> list[list[float]]:
         max_retries = 3
