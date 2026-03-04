@@ -1,0 +1,85 @@
+INSURANCE SERVICES — REFERENCE GUIDE
+======================================
+
+POLICY TYPES & COVERAGE
+-------------------------
+Homeowners Insurance (HO-3):
+- Dwelling coverage: $150,000 – $750,000
+- Personal property: 50%–70% of dwelling limit
+- Liability: $100,000 – $500,000
+- Deductible options: $500, $1,000, $2,500
+- Average annual premium: $1,200 – $3,500
+
+Auto Insurance:
+- Liability (bodily injury): $25K/$50K to $250K/$500K
+- Liability (property damage): $25K to $100K
+- Collision deductible: $250, $500, $1,000
+- Comprehensive deductible: $100, $250, $500
+- Average 6-month premium: $600 – $1,800
+
+Renters Insurance (HO-4):
+- Personal property: $15,000 – $50,000
+- Liability: $100,000 – $300,000
+- Average annual premium: $150 – $350
+
+Commercial General Liability (CGL):
+- Per-occurrence limit: $1M – $5M
+- Aggregate limit: $2M – $10M
+- Average annual premium: $400 – $5,000 (varies by industry)
+
+FIRST NOTICE OF LOSS (FNOL) PROCEDURES
+-----------------------------------------
+Auto Claims:
+1. Collect policy number and verify coverage
+2. Record date, time, location of accident
+3. Document all parties involved (names, insurance, vehicles)
+4. Note injuries (severity, treatment sought)
+5. Police report number (if available)
+6. Assign claim number and provide to insured
+7. Schedule adjuster inspection within 48 hours
+
+Property Claims:
+1. Verify policy and coverage type
+2. Document date and cause of loss (fire, water, wind, theft)
+3. Emergency mitigation instructions (water shutoff, board-up)
+4. Advise on documentation (photos, receipts, inventory)
+5. Assign claim number
+6. Schedule adjuster visit within 72 hours
+7. Advance emergency funds if displacement needed
+
+CLAIMS PROCESS TIMELINE
+-------------------------
+Day 1: FNOL filed, claim number assigned
+Day 1-3: Adjuster assigned, initial contact with insured
+Day 3-7: Inspection/assessment of damage
+Day 7-14: Estimate prepared, coverage determination
+Day 14-30: Payment issued (if approved) or denial letter sent
+Ongoing: Supplements processed for additional discovered damage
+
+COVERAGE EXCLUSIONS (COMMON)
+-------------------------------
+- Flood damage (requires separate NFIP or private flood policy)
+- Earthquake damage (requires separate endorsement)
+- Intentional acts by insured
+- Normal wear and tear / maintenance issues
+- Business use of personal vehicle (requires commercial endorsement)
+- Vacant property beyond 60 days
+
+SAMPLE POLICIES
+-----------------
+Policy #HO-442871: Homeowner HO-3, dwelling $425,000, deductible $1,000,
+  premium $2,100/year, effective 01/2025–01/2026
+Policy #AU-998312: Auto full coverage, 2022 Toyota Camry, liability 100/300/100,
+  collision $500 ded, comprehensive $250 ded, premium $780/6mo
+Policy #RN-115504: Renters HO-4, personal property $30,000, liability $100,000,
+  premium $220/year
+Policy #CGL-77210: Commercial general liability, restaurant, per-occurrence $1M,
+  aggregate $2M, premium $3,200/year
+
+DISCOUNT PROGRAMS
+-------------------
+- Multi-policy bundle: 10%–15% discount
+- Claims-free (3+ years): 5%–10% discount
+- Home security system: 5% discount
+- Safe driver (no violations 5 years): 15% discount
+- Paperless billing: 3% discount

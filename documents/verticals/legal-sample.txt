@@ -1,0 +1,91 @@
+LEGAL SERVICES FIRM — REFERENCE GUIDE
+=======================================
+
+PRACTICE AREAS
+----------------
+Personal Injury:
+- Auto accidents (rear-end, T-bone, head-on, rideshare)
+- Slip and fall / premises liability
+- Medical malpractice
+- Product liability
+- Wrongful death
+- Dog bites
+- Fee structure: contingency (33% pre-litigation, 40% post-filing)
+
+Family Law:
+- Divorce (contested and uncontested)
+- Child custody and visitation
+- Child support modifications
+- Spousal support / alimony
+- Domestic violence restraining orders
+- Adoption
+- Fee structure: hourly ($250–$450/hr) or flat fee for uncontested
+
+Estate Planning:
+- Wills and trusts
+- Power of attorney
+- Healthcare directives
+- Probate administration
+- Fee structure: flat fee ($500–$3,000 depending on complexity)
+
+STATUTE OF LIMITATIONS (CALIFORNIA)
+--------------------------------------
+- Personal injury: 2 years from date of injury
+- Medical malpractice: 1 year from discovery, max 3 years from injury
+- Property damage: 3 years
+- Breach of written contract: 4 years
+- Breach of oral contract: 2 years
+- Wrongful death: 2 years from date of death
+- Government claims: 6 months to file administrative claim
+
+INTAKE CRITERIA — PERSONAL INJURY
+------------------------------------
+Minimum case requirements:
+1. Clear liability (other party at fault 50%+)
+2. Documented injuries (medical records within 72 hours preferred)
+3. Within statute of limitations
+4. Insurance coverage available (at-fault party or UM/UIM)
+5. No prior attorney representation on same matter
+
+Red flags requiring senior review:
+- Pre-existing conditions at same body part
+- Gap in medical treatment > 30 days
+- Prior claims on same incident
+- Government entity as defendant
+- Minor plaintiff (requires guardian ad litem)
+
+CONSULTATION PROCESS
+----------------------
+1. Initial phone screening (10–15 minutes)
+   - Verify type of case, date of incident, injuries
+   - Check statute of limitations
+   - Confirm no conflicts of interest
+2. In-person or video consultation (30–60 minutes)
+   - Detailed fact gathering
+   - Review of available documents
+   - Case evaluation and recommendation
+3. Engagement decision
+   - Retainer agreement or contingency fee agreement
+   - Client intake paperwork
+   - Medical authorization forms
+
+DOCUMENT TYPES COMMONLY REQUESTED
+------------------------------------
+- Police reports / incident reports
+- Medical records and bills
+- Insurance correspondence
+- Photos of injuries / accident scene
+- Pay stubs (for lost wage claims)
+- Prior medical records (if pre-existing issues)
+- Witness statements
+
+SAMPLE CASES
+--------------
+Case #PI-2024-0891: Auto accident, client rear-ended on I-280,
+  herniated disc L4-L5, $45,000 medical bills, liability clear,
+  at-fault driver insured by State Farm ($100K policy)
+Case #FL-2024-1204: Contested divorce, 12-year marriage,
+  2 minor children, community property ~$850,000,
+  spousal support dispute
+Case #EP-2024-0455: Estate plan, married couple age 65/62,
+  assets ~$1.2M, revocable living trust + pour-over will

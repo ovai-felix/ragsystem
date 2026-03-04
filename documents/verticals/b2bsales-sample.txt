@@ -1,0 +1,101 @@
+B2B SALES — REFERENCE GUIDE
+==============================
+
+PRODUCT OVERVIEW — ACME CLOUD PLATFORM
+-----------------------------------------
+Acme Cloud Platform is an enterprise SaaS solution for workflow automation,
+data analytics, and team collaboration. Trusted by 2,500+ companies globally.
+
+PRICING TIERS
+---------------
+Starter Plan:
+- Up to 10 users
+- 50 GB storage
+- Core workflow automation
+- Email support (business hours)
+- Price: $49/user/month (annual) or $59/user/month (monthly)
+- Minimum commitment: 1 year annual, month-to-month available
+
+Professional Plan:
+- Up to 100 users
+- 500 GB storage
+- Advanced automation + analytics dashboards
+- Priority email + chat support
+- API access (10,000 calls/month)
+- Price: $99/user/month (annual) or $119/user/month (monthly)
+- Minimum commitment: 1 year
+
+Enterprise Plan:
+- Unlimited users
+- Unlimited storage
+- Custom integrations + dedicated API
+- 24/7 phone + chat support
+- Dedicated customer success manager
+- SSO/SAML, SOC 2, HIPAA compliance
+- Price: Custom (typically $79–$149/user/month based on volume)
+- Minimum commitment: 2 years
+
+IDEAL CUSTOMER PROFILE (ICP)
+-------------------------------
+- Company size: 50–5,000 employees
+- Industries: Technology, Healthcare, Financial Services, Manufacturing
+- Annual revenue: $10M–$500M
+- Pain points: manual processes, data silos, scaling operations
+- Decision makers: VP Operations, CTO, COO, Head of IT
+- Budget authority: $50K–$500K ARR
+
+QUALIFICATION FRAMEWORK (BANT)
+---------------------------------
+Budget: Does the prospect have allocated budget? ($50K+ ARR sweet spot)
+Authority: Is the contact a decision-maker or champion with access?
+Need: Is there a clear pain point our platform solves?
+Timeline: Is there a defined decision timeline (ideally < 6 months)?
+
+Lead scoring:
+- Hot (80–100): All BANT criteria met, active evaluation
+- Warm (50–79): 2–3 BANT criteria, engaged but early stage
+- Cool (20–49): 1 BANT criterion, nurture required
+- Cold (0–19): No clear fit, archive
+
+CASE STUDIES
+--------------
+TechCorp (500 employees, Technology):
+- Challenge: Manual approval workflows causing 3-day delays
+- Solution: Acme workflow automation, 15 custom workflows
+- Result: 85% reduction in approval time, $200K annual savings
+- Deal size: $150K ARR, 18-month sales cycle
+
+HealthFirst (1,200 employees, Healthcare):
+- Challenge: Data silos across 8 departments, compliance reporting
+- Solution: Acme analytics + HIPAA-compliant data platform
+- Result: Unified dashboards, 60% faster compliance reports
+- Deal size: $280K ARR, 12-month sales cycle
+
+ManuPro (300 employees, Manufacturing):
+- Challenge: Production scheduling done in spreadsheets
+- Solution: Acme workflow + real-time analytics
+- Result: 20% improvement in production efficiency
+- Deal size: $95K ARR, 9-month sales cycle
+
+COMPETITIVE LANDSCAPE
+-----------------------
+Competitor A (WorkflowMax): Strong in SMB, weaker in enterprise features
+Competitor B (DataSync Pro): Better raw analytics, lacks workflow automation
+Competitor C (TeamHub): Collaboration-focused, limited automation
+Our advantage: Only platform combining workflow, analytics, and collaboration
+
+SALES PROCESS
+---------------
+1. Discovery call (30 min) — understand pain points, qualify BANT
+2. Product demo (45 min) — tailored to prospect's use case
+3. Technical deep-dive (60 min) — integration review with IT team
+4. POC/trial (2–4 weeks) — free trial with success criteria
+5. Proposal + negotiation — pricing, terms, implementation plan
+6. Close — contract execution, kickoff scheduled
+
+OBJECTION HANDLING
+--------------------
+"Too expensive": ROI calculator shows 3–6 month payback; offer annual discount
+"We have a solution": Competitive comparison; highlight unique workflow+analytics combo
+"Not a priority": Share industry benchmarks; quantify cost of inaction
+"Need more time": Offer POC with clear success criteria; quarterly check-in

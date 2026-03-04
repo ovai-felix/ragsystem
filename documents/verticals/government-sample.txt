@@ -1,0 +1,115 @@
+MUNICIPAL SERVICES — REFERENCE GUIDE
+=======================================
+
+BENEFITS PROGRAMS
+-------------------
+SNAP (Supplemental Nutrition Assistance Program):
+- Eligibility: household income at or below 130% of federal poverty level
+- Individual: $1,580/month | Family of 4: $3,250/month
+- Benefit amount: $23–$291/month (individual), up to $973/month (family of 4)
+- Application: online, in-person, or by phone
+- Processing time: 30 days (7 days for expedited if immediate need)
+- Recertification: every 12 months
+
+Medicaid / Medi-Cal:
+- Eligibility: income at or below 138% of federal poverty level
+- Individual: $1,677/month | Family of 4: $3,450/month
+- Covers: doctor visits, hospital, prescriptions, mental health, dental
+- Application: online at CoveredCA.com or county office
+- Processing time: 45 days
+- No cost-sharing for most services
+
+Housing Assistance (Section 8):
+- Eligibility: income at or below 50% of area median income
+- Waitlist: currently 2–3 year wait
+- Voucher covers difference between 30% of income and fair market rent
+- Annual recertification required
+- Portability: voucher can transfer between participating agencies
+
+General Assistance:
+- For adults without dependents who don't qualify for other programs
+- Maximum benefit: $350/month
+- Requires job search activity (minimum 3 contacts/week)
+- Time-limited: 9 months in any 12-month period
+
+PERMIT TYPES & FEES
+----------------------
+Building Permit:
+- Residential remodel: $150–$500 (based on valuation)
+- New construction: $2,000–$10,000 (based on valuation)
+- Processing time: 2–6 weeks
+- Requires: plans, engineering (if structural), contractor license
+
+Zoning Variance:
+- Application fee: $500
+- Public hearing required
+- Processing time: 60–90 days
+- Requires: site plan, neighbor notification, justification letter
+
+Business License:
+- Home-based business: $50/year
+- Retail storefront: $150/year
+- Restaurant/food service: $300/year + health permit ($200)
+- Processing time: 5–10 business days
+- Renewal: annually, due January 31
+
+Special Event Permit:
+- Block party (< 100 people): $75
+- Community event (100–500): $200
+- Large event (500+): $500 + insurance requirement ($1M liability)
+- Processing time: 30 days minimum
+- Requires: site plan, noise mitigation plan, parking plan
+
+UTILITY SERVICES & RATES
+---------------------------
+Water Service:
+- Residential base charge: $18.50/month
+- Tier 1 (0–8 CCF): $4.25/CCF
+- Tier 2 (9–16 CCF): $5.75/CCF
+- Tier 3 (17+ CCF): $8.50/CCF
+- New service connection: $250 fee
+- Average residential bill: $45–$85/month
+
+Sewer Service:
+- Residential flat rate: $32.00/month
+- Commercial: based on water usage ($5.50/CCF)
+- New connection: $1,500 fee
+
+Trash & Recycling:
+- Standard cart (64 gallon): $28.50/month
+- Large cart (96 gallon): $38.00/month
+- Green waste cart: $12.00/month
+- Bulky item pickup: 2 free per year, then $35 each
+- Recycling: included in all plans
+
+Electric Service (municipal utility):
+- Residential base charge: $12.00/month
+- Tier 1 (0–500 kWh): $0.12/kWh
+- Tier 2 (501–1000 kWh): $0.16/kWh
+- Tier 3 (1000+ kWh): $0.22/kWh
+- Average residential bill: $80–$150/month
+- Low-income discount (CARE): 20% reduction
+
+PAYMENT OPTIONS
+-----------------
+- Online: city website (credit card, debit, e-check)
+- Auto-pay: set up through utility account portal
+- In-person: City Hall cashier (Mon–Fri 8 AM – 5 PM)
+- By mail: check or money order to City of Springfield, PO Box 1234
+- Payment plan: available for past-due balances over $100 (up to 6 months)
+
+SAMPLE ACCOUNTS
+-----------------
+Benefits Case #BEN-20241: Rodriguez, Maria — SNAP application,
+  family of 3, income $2,100/month, approved $584/month, recert due 01/2026
+Permit #BP-2024-0892: Johnson, Tom — bathroom remodel,
+  123 Main St, valuation $15,000, fee $250, approved 02/2025
+Utility Acct #UTL-558901: Chen, Lisa — water + sewer + trash,
+  456 Oak Ave, average bill $95/month, auto-pay enrolled
+
+OFFICE HOURS & LOCATIONS
+---------------------------
+City Hall: 100 Civic Center Dr, Mon–Fri 8 AM – 5 PM
+Permit Center: 200 Planning Way, Mon–Fri 8 AM – 4:30 PM (closed 12–1 PM)
+Utility Office: 150 Water St, Mon–Fri 7:30 AM – 5:30 PM
+Phone: (555) 123-4567 | After-hours utility emergencies: (555) 123-4599

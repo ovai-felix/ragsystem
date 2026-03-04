@@ -1,0 +1,85 @@
+COLLECTIONS AGENCY — REFERENCE GUIDE
+=====================================
+
+ACCOUNT TYPES & BALANCE RANGES
+-------------------------------
+Medical Collections:
+- Average balance: $1,200 – $8,500
+- Common sources: hospital stays, ER visits, specialist visits
+- Statute of limitations varies by state (3–10 years)
+
+Credit Card Charge-Offs:
+- Average balance: $3,000 – $15,000
+- Charged off after 180 days delinquent
+- Interest may continue accruing per original agreement
+
+Auto Loan Deficiency:
+- Average balance: $5,000 – $20,000
+- Arises after repossession and vehicle auction
+- Deficiency = remaining loan balance minus auction proceeds
+
+Student Loan (Private):
+- Average balance: $8,000 – $45,000
+- Not dischargeable in standard bankruptcy
+- Co-signers may be equally liable
+
+PAYMENT PLAN OPTIONS
+---------------------
+Standard Payment Plan:
+- Minimum: $50/month or 2% of balance, whichever is greater
+- Terms: up to 36 months
+- No setup fee
+- Auto-pay discount: waive 5% of remaining balance upon completion
+
+Hardship Plan:
+- For documented financial hardship (job loss, medical, divorce)
+- Reduced payments: as low as $25/month
+- Terms: up to 48 months
+- Requires income verification (pay stub or tax return)
+
+Settlement Offer:
+- Lump-sum payment at reduced amount
+- Typical range: 40%–60% of original balance
+- Must be paid within 30 days of agreement
+- Settlement letter provided upon completion
+
+FDCPA COMPLIANCE REQUIREMENTS
+-------------------------------
+Mini-Miranda Disclosure (required on every call):
+"This is an attempt to collect a debt and any information obtained
+will be used for that purpose. This communication is from a debt collector."
+
+Prohibited Practices:
+- No calls before 8 AM or after 9 PM local time
+- No contact at workplace if employer disapproves
+- No threats of violence, criminal prosecution, or seizure (unless legally permitted)
+- No disclosure of debt to third parties
+- Must cease contact upon written request (except to confirm cessation)
+- Must provide written validation notice within 5 days of initial contact
+
+Consumer Rights:
+- Right to request debt validation within 30 days
+- Right to dispute the debt
+- Right to request cease-and-desist
+- Right to specify preferred contact method
+- Right to be informed of original creditor
+
+DISPUTE RESOLUTION PROCESS
+----------------------------
+1. Consumer submits written dispute
+2. Collection activity paused during investigation
+3. Agency has 30 days to validate debt
+4. If validated: provide documentation to consumer
+5. If not validated: remove from consumer's account and credit reporting
+6. Consumer may escalate to CFPB or state attorney general
+
+SAMPLE ACCOUNTS
+----------------
+Account #CC-20241: Credit card charge-off, $4,750, originated Chase,
+  charged off 03/2024, no prior payment plan
+Account #MED-8834: Medical collection, $2,180, originated St. Mary's Hospital,
+  date of service 11/2023, insurance EOB on file
+Account #AUTO-5521: Auto deficiency, $8,900, originated Capital One Auto,
+  vehicle sold at auction 06/2024
+Account #SL-3301: Private student loan, $12,400, originated Sallie Mae,
+  defaulted 01/2024, co-signer on file

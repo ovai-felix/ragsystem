@@ -18,6 +18,14 @@ VERTICAL_MAP = {
     "deanza": "deanza",
     "zillow": "zillow",
     "bat": "bat",
+    "collections": "collections",
+    "insurance": "insurance",
+    "legal": "legal",
+    "hospitality": "hospitality",
+    "b2bsales": "b2bsales",
+    "fieldservices": "fieldservices",
+    "ecommerce": "ecommerce",
+    "government": "government",
 }
 
 

@@ -164,13 +164,34 @@ export interface PhoneConfig {
 }
 
 // Vertical types
-export type VerticalId = "autotrader" | "bat" | "deanza" | "kaiser" | "zillow";
+export type VerticalId =
+  | "autotrader"
+  | "b2bsales"
+  | "bat"
+  | "collections"
+  | "deanza"
+  | "ecommerce"
+  | "fieldservices"
+  | "government"
+  | "hospitality"
+  | "insurance"
+  | "kaiser"
+  | "legal"
+  | "zillow";
 
 export const VERTICAL_OPTIONS: { id: VerticalId; display_name: string }[] = [
   { id: "autotrader", display_name: "AutoTrader" },
+  { id: "b2bsales", display_name: "B2B Sales" },
   { id: "bat", display_name: "Bring a Trailer" },
+  { id: "collections", display_name: "Collections" },
   { id: "deanza", display_name: "De Anza College" },
+  { id: "ecommerce", display_name: "E-Commerce" },
+  { id: "fieldservices", display_name: "Field Services" },
+  { id: "government", display_name: "Government" },
+  { id: "hospitality", display_name: "Hospitality" },
+  { id: "insurance", display_name: "Insurance" },
   { id: "kaiser", display_name: "Kaiser Permanente" },
+  { id: "legal", display_name: "Legal Services" },
   { id: "zillow", display_name: "Zillow" },
 ];
 
