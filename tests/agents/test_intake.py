@@ -38,27 +38,27 @@ def intake_uc(scheduler, fake_llm):
 
 
 @pytest.mark.asyncio
-async def test_classifier_housing(intake_uc, fake_llm):
-    """Classifier routes housing statement to housing category."""
+async def test_classifier_listing(intake_uc, fake_llm):
+    """Classifier routes listing statement to listing category (autotrader vertical)."""
     fake_llm.generate_raw.return_value = LLMResponse(
-        text=json.dumps({"category": "housing", "confidence": 0.9, "reasoning": "housing related"})
+        text=json.dumps({"category": "listing", "confidence": 0.9, "reasoning": "vehicle listing"})
     )
 
-    result = await intake_uc.start("I need help with housing assistance")
-    assert result["category"] == "housing"
+    result = await intake_uc.start("I want to list my car for sale", vertical="autotrader")
+    assert result["category"] == "listing"
     assert result["status"] == "in_progress"
     assert result["pending_question"]  # Should have first question
 
 
 @pytest.mark.asyncio
-async def test_classifier_benefits(intake_uc, fake_llm):
-    """Classifier routes benefits statement correctly."""
+async def test_classifier_vertical_category(intake_uc, fake_llm):
+    """Classifier routes to correct vertical-specific category."""
     fake_llm.generate_raw.return_value = LLMResponse(
-        text=json.dumps({"category": "benefits", "confidence": 0.85, "reasoning": "benefits"})
+        text=json.dumps({"category": "symptom_triage", "confidence": 0.85, "reasoning": "symptoms"})
     )
 
-    result = await intake_uc.start("I want to apply for government benefits")
-    assert result["category"] == "benefits"
+    result = await intake_uc.start("I have a headache and fever", vertical="kaiser")
+    assert result["category"] == "symptom_triage"
     assert result["status"] == "in_progress"
 
 
