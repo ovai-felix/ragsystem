@@ -62,11 +62,20 @@ class VectorStore:
         self.collection.delete(where={"source_path": source_path})
         logger.info("Deleted chunks for source: %s", source_path)
 
-    def list_sources(self) -> list[dict]:
-        """Return unique source documents with metadata and chunk counts."""
+    def list_sources(self, vertical: str | None = None) -> list[dict]:
+        """Return unique source documents with metadata and chunk counts.
+
+        When a vertical is specified, includes both sources tagged with that
+        vertical and untagged sources (ingested before verticals were added).
+        """
         result = self.collection.get(include=["metadatas"])
         sources: dict[str, dict] = {}
         for meta in result["metadatas"]:
+            # Filter by vertical: include matching vertical or untagged sources
+            if vertical:
+                src_vertical = meta.get("vertical", "")
+                if src_vertical and src_vertical != vertical:
+                    continue
             sp = meta.get("source_path", "")
             if sp not in sources:
                 sources[sp] = {

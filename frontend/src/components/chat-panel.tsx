@@ -4,10 +4,11 @@ import { useRef, useEffect, useCallback, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ChatInput } from "@/components/chat-input";
 import { ChatMessage } from "@/components/chat-message";
-import { chatStreamFetch, voiceSTT, voiceChat, ApiError } from "@/lib/api";
+import { chatStreamFetch, voiceSTT, voiceChat, voiceTTS, ApiError } from "@/lib/api";
 import { agentQueryStream } from "@/lib/agent-api";
 import { parseSSE } from "@/lib/sse";
 import { useActivity } from "@/lib/activity-context";
+import { MessageSquareText } from "lucide-react";
 import type { ChatMessage as ChatMessageType, ChatMode, Citation, AgentStepEvent, AgentSSEEvent, AgentConfirmation } from "@/lib/types";
 
 interface ChatPanelProps {
@@ -27,6 +28,12 @@ interface ChatPanelProps {
   vertical?: string;
 }
 
+const SUGGESTIONS = [
+  "Summarize my uploaded documents",
+  "What are the key topics covered?",
+  "Find important details and dates",
+];
+
 export function ChatPanel({
   messages,
   setMessages,
@@ -45,6 +52,7 @@ export function ChatPanel({
 }: ChatPanelProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isVoiceProcessing, setIsVoiceProcessing] = useState(false);
+  const lastAssistantTextRef = useRef<string>("");
   const { addEvent } = useActivity();
 
   useEffect(() => {
@@ -52,12 +60,13 @@ export function ChatPanel({
   }, [messages]);
 
   const handleStandardSend = useCallback(
-    async (query: string, assistantId: string) => {
+    async (query: string, assistantId: string): Promise<string> => {
+      let fullText = "";
       try {
         const res = await chatStreamFetch(query, sessionId, token);
         if (res.status === 401) {
           onAuthError();
-          return;
+          return "";
         }
         if (!res.ok) throw new ApiError(res.status, await res.text());
 
@@ -77,6 +86,8 @@ export function ChatPanel({
             );
             if (event.session_id) setSessionId(event.session_id);
           } else if (event.type === "token") {
+            fullText += event.content;
+            lastAssistantTextRef.current = fullText;
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId
@@ -95,7 +106,7 @@ export function ChatPanel({
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           onAuthError();
-          return;
+          return "";
         }
         setMessages((prev) =>
           prev.map((m) =>
@@ -105,12 +116,14 @@ export function ChatPanel({
           ),
         );
       }
+      return fullText;
     },
     [sessionId, token, onAuthError, setMessages, setSessionId],
   );
 
   const handleAgentSend = useCallback(
-    async (query: string, assistantId: string) => {
+    async (query: string, assistantId: string): Promise<string> => {
+      let fullText = "";
       try {
         await agentQueryStream(
           token,
@@ -126,6 +139,8 @@ export function ChatPanel({
                 ),
               );
             } else if (event.type === "token") {
+              fullText += event.data.content;
+              lastAssistantTextRef.current = fullText;
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
@@ -150,10 +165,12 @@ export function ChatPanel({
                 ),
               );
             } else if (event.type === "clarify") {
+              const clarifyText = `Clarification needed: ${event.data.question}`;
+              lastAssistantTextRef.current = clarifyText;
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
-                    ? { ...m, content: `Clarification needed: ${event.data.question}`, isStreaming: false }
+                    ? { ...m, content: clarifyText, isStreaming: false }
                     : m,
                 ),
               );
@@ -178,6 +195,7 @@ export function ChatPanel({
           ),
         );
       }
+      return fullText;
     },
     [sessionId, token, setMessages, addEvent, vertical],
   );
@@ -200,6 +218,7 @@ export function ChatPanel({
 
       setMessages((prev) => [...prev, userMsg, assistantMsg]);
       setIsStreaming(true);
+      lastAssistantTextRef.current = "";
 
       try {
         if (queryMode === "agent") {
@@ -207,11 +226,45 @@ export function ChatPanel({
         } else {
           await handleStandardSend(query, assistantId);
         }
+
+        // Generate TTS audio in "both" or "voice" mode
+        const responseText = lastAssistantTextRef.current;
+        if ((chatMode === "both" || chatMode === "voice") && responseText) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, isGeneratingAudio: true } : m,
+            ),
+          );
+          try {
+            const ttsRes = await voiceTTS(responseText, voiceId ?? null, token);
+            if (ttsRes.ok) {
+              const audioBlob = await ttsRes.blob();
+              if (audioBlob.size > 0) {
+                const audioUrl = URL.createObjectURL(audioBlob);
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId ? { ...m, audioUrl, isGeneratingAudio: false } : m,
+                  ),
+                );
+                const audio = new Audio(audioUrl);
+                audio.play().catch(() => {});
+              }
+            }
+          } catch {
+            // TTS failed silently — text response is still available
+          } finally {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, isGeneratingAudio: false } : m,
+              ),
+            );
+          }
+        }
       } finally {
         setIsStreaming(false);
       }
     },
-    [queryMode, setMessages, setIsStreaming, handleStandardSend, handleAgentSend],
+    [queryMode, chatMode, voiceId, token, setMessages, setIsStreaming, handleStandardSend, handleAgentSend],
   );
 
   const handleVoiceSend = useCallback(
@@ -221,14 +274,12 @@ export function ChatPanel({
 
       try {
         if (chatMode === "both") {
-          // "Both" mode: STT → text → feed into existing text pipeline
           const sttResult = await voiceSTT(blob, token);
           setIsVoiceProcessing(false);
           await handleSend(sttResult.text);
           return;
         }
 
-        // Voice mode: POST to /voice/chat → get audio + transcript
         const res = await voiceChat(blob, sessionId, voiceId, token);
         if (res.status === 401) {
           onAuthError();
@@ -248,21 +299,23 @@ export function ChatPanel({
           // ignore parse errors
         }
 
-        // Add user message (transcript)
         const userMsg: ChatMessageType = {
           id: crypto.randomUUID(),
           role: "user",
           content: transcript,
         };
 
-        // Create audio URL from response
+        const responseText = res.headers.get("X-Response-Text") || "(Voice response)";
+
         const audioBlob = await res.blob();
-        const audioUrl = URL.createObjectURL(audioBlob);
+        const audioUrl = audioBlob.size > 0
+          ? URL.createObjectURL(audioBlob)
+          : undefined;
 
         const assistantMsg: ChatMessageType = {
           id: crypto.randomUUID(),
           role: "assistant",
-          content: "(Voice response)",
+          content: responseText,
           citations,
           audioUrl,
         };
@@ -291,11 +344,28 @@ export function ChatPanel({
     <div className="flex flex-1 flex-col h-full">
       <ScrollArea className="flex-1 p-4">
         {messages.length === 0 && (
-          <div className="flex h-full items-center justify-center text-muted-foreground">
-            <p>Send a message to start chatting</p>
+          <div className="flex h-full flex-col items-center justify-center text-center py-20">
+            <div className="bg-primary/10 rounded-2xl p-4 mb-4">
+              <MessageSquareText className="h-8 w-8 text-primary" />
+            </div>
+            <h2 className="text-xl font-semibold mb-1">How can I help?</h2>
+            <p className="text-sm text-muted-foreground mb-6 max-w-sm">
+              Ask a question about your documents, or try one of these suggestions.
+            </p>
+            <div className="flex flex-wrap gap-2 justify-center">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => handleSend(s)}
+                  className="rounded-full border border-border px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
           </div>
         )}
-        <div className="space-y-4 max-w-3xl mx-auto">
+        <div className="space-y-6 max-w-3xl mx-auto pb-4">
           {messages.map((msg) => (
             <ChatMessage key={msg.id} message={msg} debugMode={debugMode} />
           ))}

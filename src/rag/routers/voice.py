@@ -32,11 +32,13 @@ router = APIRouter(prefix="/voice", tags=["voice"])
 
 
 @router.post("/query-webhook")
-async def query_webhook(body: dict):
+@router.post("/query-webhook/{vertical}")
+async def query_webhook(body: dict, vertical: str | None = None):
     """Webhook endpoint for ElevenLabs Conversational AI agent.
 
     Receives a query from the phone agent, runs RAG pipeline, returns answer.
     No JWT auth — this is called by ElevenLabs servers, not end users.
+    Optional vertical path param filters to vertical-specific sources.
     """
     query = body.get("query", "")
     if not query:
@@ -45,7 +47,8 @@ async def query_webhook(body: dict):
     ret = _get_retriever()
     gen = _get_generator()
 
-    chunks = ret.retrieve(query)
+    filters = {"vertical": vertical} if vertical else None
+    chunks = ret.retrieve(query, filters=filters)
     answer, citations = gen.generate(query, chunks)
 
     sources = [
@@ -53,7 +56,7 @@ async def query_webhook(body: dict):
         for c in citations[:5]
     ]
 
-    logger.info("Phone webhook query: %r -> %d sources", query[:80], len(sources))
+    logger.info("Phone webhook query (%s): %r -> %d sources", vertical or "all", query[:80], len(sources))
 
     return {"answer": answer, "sources": sources}
 
@@ -225,24 +228,30 @@ async def voice_chat(
     chunks = ret.retrieve(search_query)
     citations = build_citations(chunks)
 
-    orchestrator = StreamingTTSOrchestrator(vm, voice_id)
+    # Generate full text answer first so we can include it in response headers
+    answer, _ = gen.generate_chat(user_text, chunks, history=history)
+    session.add_assistant_message(answer)
 
+    # Stream TTS of the generated answer
     async def audio_stream():
-        token_stream = gen.stream_chat(user_text, chunks, history=history)
-        async for audio_chunk in orchestrator.process_tokens(token_stream):
-            yield audio_chunk
-        session.add_assistant_message(orchestrator.full_text)
+        try:
+            async for chunk in vm.synthesize(answer, voice_id):
+                yield chunk
+        except VoiceProviderError as e:
+            logger.error("Voice chat TTS error: %s", e)
 
     record_usage(
         username=current_user,
         endpoint="chat",
         provider=stt_result.get("provider", ""),
         audio_seconds=stt_result.get("duration_seconds", 0.0) or 0.0,
+        characters=len(answer),
     )
 
     headers = {
         "X-Transcript": user_text[:500],
         "X-Session-Id": session.session_id,
+        "X-Response-Text": answer[:2000],
         "X-Citations": json.dumps([c.model_dump() for c in citations][:5]),
     }
 

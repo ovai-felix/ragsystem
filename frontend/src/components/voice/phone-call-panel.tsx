@@ -12,9 +12,10 @@ type CallState = "idle" | "calling" | "in-progress" | "done" | "failed";
 interface PhoneCallPanelProps {
   token: string;
   phoneNumber?: string;
+  vertical?: string;
 }
 
-export function PhoneCallPanel({ token, phoneNumber }: PhoneCallPanelProps) {
+export function PhoneCallPanel({ token, phoneNumber, vertical }: PhoneCallPanelProps) {
   const [number, setNumber] = useState("");
   const [callState, setCallState] = useState<CallState>("idle");
   const [conversationId, setConversationId] = useState("");
@@ -66,7 +67,7 @@ export function PhoneCallPanel({ token, phoneNumber }: PhoneCallPanelProps) {
     setStatus(null);
 
     try {
-      const result = await initiateCall({ phone_number: target }, token);
+      const result = await initiateCall({ phone_number: target, vertical }, token);
       setConversationId(result.conversation_id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to initiate call");

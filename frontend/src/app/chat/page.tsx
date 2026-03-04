@@ -89,6 +89,7 @@ export default function ChatPage() {
       token={token}
       refreshKey={sourceRefreshKey}
       onSourceChange={handleSourceChange}
+      vertical={vertical}
     >
       {chatMode !== "text" && (
         <VoiceSelector
@@ -134,6 +135,7 @@ export default function ChatPage() {
               <PhoneCallPanel
                 token={token}
                 phoneNumber={phoneConfig.phone_number}
+                vertical={vertical}
               />
             )}
             <button

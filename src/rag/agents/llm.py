@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, AsyncIterator
 
 logger = logging.getLogger(__name__)
 
@@ -54,3 +54,13 @@ class AgentLLM:
             tokens_out=tokens_out,
             model=getattr(gen.llm, "model", ""),
         )
+
+    async def stream_raw(self, prompt: str) -> AsyncIterator[str]:
+        """Stream tokens from a raw prompt using the LLM's async stream_raw method."""
+        gen = self.generator
+        if gen is None:
+            yield "(LLM not available)"
+            return
+
+        async for token in gen.llm.stream_raw(prompt):
+            yield token

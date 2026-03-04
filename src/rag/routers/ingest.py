@@ -2,7 +2,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from rag.auth import get_current_user
 from rag.models import IngestResponse
@@ -14,6 +14,7 @@ router = APIRouter(tags=["ingest"])
 @router.post("/ingest", response_model=IngestResponse)
 def ingest_single(
     file: UploadFile = File(...),
+    vertical: str | None = Form(None),
     current_user: str = Depends(get_current_user),
 ):
     suffix = Path(file.filename).suffix.lower()
@@ -23,7 +24,7 @@ def ingest_single(
     with tempfile.TemporaryDirectory() as tmpdir:
         dest = Path(tmpdir) / file.filename
         dest.write_bytes(file.file.read())
-        result = run_ingestion(Path(tmpdir))
+        result = run_ingestion(Path(tmpdir), vertical=vertical)
 
     warning = None
     if result.chunks_created == 0:
@@ -40,6 +41,7 @@ def ingest_single(
 @router.post("/ingest/bulk", response_model=list[IngestResponse])
 def ingest_bulk(
     file: UploadFile = File(...),
+    vertical: str | None = Form(None),
     current_user: str = Depends(get_current_user),
 ):
     if not file.filename.endswith(".zip"):
@@ -51,7 +53,7 @@ def ingest_bulk(
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(tmpdir)
         zip_path.unlink()
-        result = run_ingestion(Path(tmpdir))
+        result = run_ingestion(Path(tmpdir), vertical=vertical)
 
     return [
         IngestResponse(

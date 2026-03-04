@@ -79,9 +79,11 @@ export function chatStreamFetch(
 export async function uploadFile(
   file: File,
   token: string,
+  vertical?: string,
 ): Promise<IngestResponse> {
   const formData = new FormData();
   formData.append("file", file);
+  if (vertical) formData.append("vertical", vertical);
   const res = await fetch(`${API_URL}/ingest`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
@@ -90,8 +92,14 @@ export async function uploadFile(
   return handleResponse(res);
 }
 
-export async function getSources(token: string): Promise<SourceListItem[]> {
-  const res = await fetch(`${API_URL}/sources`, {
+export async function getSources(
+  token: string,
+  vertical?: string,
+): Promise<SourceListItem[]> {
+  const url = vertical
+    ? `${API_URL}/sources?vertical=${encodeURIComponent(vertical)}`
+    : `${API_URL}/sources`;
+  const res = await fetch(url, {
     headers: getHeaders(token),
   });
   return handleResponse(res);

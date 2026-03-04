@@ -127,16 +127,30 @@ class AgentEngine:
         return await self.synthesizer.run(state, self.llm)
 
     async def run_stream(self, state: AgentState) -> AsyncIterator[dict]:
-        """Run agent with streaming step events."""
+        """Run agent with streaming step events — yields after each node."""
         logger.info("Agent stream started (agent=%s)", state.agent_id)
 
         while state.status not in (AgentStatus.DONE, AgentStatus.ERROR, AgentStatus.CLARIFYING):
-            prev_step_count = state.step_count
-            state = await self.step(state)
+            # Safety check
+            forced, reason = should_force_synthesis(state, self.max_steps, self.token_budget)
+            if forced:
+                logger.warning("Forcing synthesis: %s (agent=%s)", reason, state.agent_id)
+                state.add_working_memory(f"[Safety] Forced synthesis: {reason}")
+                async for event in self.synthesizer.run_stream(state, self.llm):
+                    yield event
+                break
 
-            # Emit new step events
-            for step in state.steps[prev_step_count:]:
-                yield {"type": "step", "data": step}
+            try:
+                async for event in self._dispatch_stream(state):
+                    if event["type"] == "_state":
+                        state = event["state"]
+                    else:
+                        yield event
+            except Exception as e:
+                logger.error("Agent step error: %s (agent=%s)", e, state.agent_id, exc_info=True)
+                state.set_status(AgentStatus.ERROR)
+                state.error = str(e)
+                break
 
         # Emit final events
         if state.status == AgentStatus.DONE:
@@ -145,6 +159,98 @@ class AgentEngine:
             yield {"type": "error", "data": {"error": state.error}}
         elif state.status == AgentStatus.CLARIFYING:
             yield {"type": "clarify", "data": {"question": state.steps[-1].get("question", "")}}
+
+    async def _dispatch_stream(self, state: AgentState) -> AsyncIterator[dict]:
+        """Route to nodes one at a time, yielding step events between each."""
+        status = state.status
+
+        if status in (AgentStatus.IDLE, AgentStatus.REFLECTING):
+            prev = state.step_count
+            tool_desc = self.tool_registry.describe_all()
+            state = await self.planner.run(state, self.llm, tool_desc, self.max_steps)
+            for step in state.steps[prev:]:
+                yield {"type": "step", "data": step}
+
+            # Now handle the plan
+            async for event in self._handle_plan_stream(state):
+                if event["type"] == "_state":
+                    state = event["state"]
+                else:
+                    yield event
+            yield {"type": "_state", "state": state}
+            return
+
+        if status == AgentStatus.PLANNING:
+            async for event in self._handle_plan_stream(state):
+                if event["type"] == "_state":
+                    state = event["state"]
+                else:
+                    yield event
+            yield {"type": "_state", "state": state}
+            return
+
+        if status == AgentStatus.EXECUTING:
+            prev = state.step_count
+            state = await self.reflector.run(state, self.llm)
+            for step in state.steps[prev:]:
+                yield {"type": "step", "data": step}
+            yield {"type": "_state", "state": state}
+            return
+
+        if status == AgentStatus.SYNTHESIZING:
+            async for event in self.synthesizer.run_stream(state, self.llm):
+                yield event
+            yield {"type": "_state", "state": state}
+            return
+
+        # Fallback
+        async for event in self.synthesizer.run_stream(state, self.llm):
+            yield event
+        yield {"type": "_state", "state": state}
+
+    async def _handle_plan_stream(self, state: AgentState) -> AsyncIterator[dict]:
+        """Act on the planner's decision, yielding step events between nodes."""
+        plan = state.current_plan
+        if not plan:
+            async for event in self.synthesizer.run_stream(state, self.llm):
+                yield event
+            yield {"type": "_state", "state": state}
+            return
+
+        if plan.action == PlannerAction.TOOL_CALL:
+            prev = state.step_count
+            state = await self.executor.run(state, self.tool_registry)
+            for step in state.steps[prev:]:
+                yield {"type": "step", "data": step}
+
+            if state.status == AgentStatus.CLARIFYING:
+                yield {"type": "_state", "state": state}
+                return
+
+            prev = state.step_count
+            state = await self.reflector.run(state, self.llm)
+            for step in state.steps[prev:]:
+                yield {"type": "step", "data": step}
+            yield {"type": "_state", "state": state}
+            return
+
+        if plan.action == PlannerAction.CLARIFY:
+            prev = state.step_count
+            state = await self.clarifier.run(state)
+            for step in state.steps[prev:]:
+                yield {"type": "step", "data": step}
+            yield {"type": "_state", "state": state}
+            return
+
+        if plan.action == PlannerAction.SYNTHESIZE:
+            async for event in self.synthesizer.run_stream(state, self.llm):
+                yield event
+            yield {"type": "_state", "state": state}
+            return
+
+        async for event in self.synthesizer.run_stream(state, self.llm):
+            yield event
+        yield {"type": "_state", "state": state}
 
     def resume(self, state: AgentState, user_input: str) -> AgentState:
         """Resume a paused agent with user input."""

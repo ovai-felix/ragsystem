@@ -1,5 +1,6 @@
 """Phone call endpoints — outbound calls, status polling, inbound webhooks."""
 
+import json
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -32,14 +33,26 @@ async def initiate_call(
     ps=Depends(get_phone_service),
 ):
     """Initiate an outbound phone call to the given number."""
-    if not settings.elevenlabs_phone_agent_id:
-        raise HTTPException(503, "Phone agent not configured")
     if not settings.elevenlabs_phone_number_id:
         raise HTTPException(503, "Phone number not configured")
 
+    # Resolve vertical to agent_id
+    agent_id = settings.elevenlabs_phone_agent_id  # default
+    if req.vertical and settings.elevenlabs_phone_agent_ids:
+        try:
+            agent_map = json.loads(settings.elevenlabs_phone_agent_ids)
+            agent_id = agent_map.get(req.vertical, agent_id)
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    if not agent_id:
+        raise HTTPException(503, "Phone agent not configured")
+
+    logger.info("Initiating call with agent=%s (vertical=%s)", agent_id, req.vertical or "default")
+
     try:
         result = await ps.initiate_call(
-            agent_id=settings.elevenlabs_phone_agent_id,
+            agent_id=agent_id,
             phone_number_id=settings.elevenlabs_phone_number_id,
             to_number=req.phone_number,
         )
@@ -126,8 +139,16 @@ async def phone_config(
         and settings.elevenlabs_api_key
     )
 
+    agent_ids = {}
+    if settings.elevenlabs_phone_agent_ids:
+        try:
+            agent_ids = json.loads(settings.elevenlabs_phone_agent_ids)
+        except (json.JSONDecodeError, TypeError):
+            pass
+
     return {
         "agent_id": settings.elevenlabs_phone_agent_id,
+        "agent_ids": agent_ids,
         "phone_number": settings.elevenlabs_phone_number,
         "available": available,
     }

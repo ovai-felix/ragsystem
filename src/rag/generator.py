@@ -87,6 +87,11 @@ class BaseLLM(ABC):
     async def stream(self, query: str, context: str, system_prompt: str = "",
                      history_block: str = "") -> AsyncIterator[str]: ...
 
+    @abstractmethod
+    async def stream_raw(self, prompt: str) -> AsyncIterator[str]:
+        """Stream tokens from a raw prompt (no RAG context wrapping)."""
+        ...
+
 
 class OpenAILLM(BaseLLM):
     def __init__(self, cfg: Settings):
@@ -134,6 +139,19 @@ class OpenAILLM(BaseLLM):
         resp = await self.async_client.chat.completions.create(
             model=self.model,
             messages=self._messages(query, context, system_prompt, history_block),
+            temperature=self.temperature,
+            max_tokens=self.max_tokens,
+            stream=True,
+        )
+        async for chunk in resp:
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield delta
+
+    async def stream_raw(self, prompt: str) -> AsyncIterator[str]:
+        resp = await self.async_client.chat.completions.create(
+            model=self.model,
+            messages=[{"role": "user", "content": prompt}],
             temperature=self.temperature,
             max_tokens=self.max_tokens,
             stream=True,
@@ -191,6 +209,16 @@ class AnthropicLLM(BaseLLM):
             max_tokens=self.max_tokens,
             system=sys_prompt,
             messages=[{"role": "user", "content": user_content}],
+            temperature=self.temperature,
+        ) as stream:
+            async for text in stream.text_stream:
+                yield text
+
+    async def stream_raw(self, prompt: str) -> AsyncIterator[str]:
+        async with self.async_client.messages.stream(
+            model=self.model,
+            max_tokens=self.max_tokens,
+            messages=[{"role": "user", "content": prompt}],
             temperature=self.temperature,
         ) as stream:
             async for text in stream.text_stream:

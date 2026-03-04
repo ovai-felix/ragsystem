@@ -60,7 +60,7 @@ class Settings(BaseSettings):
 
     # Voice — ElevenLabs
     elevenlabs_api_key: str = ""
-    elevenlabs_model_tts: str = "eleven_turbo_v2_5"
+    elevenlabs_model_tts: str = "eleven_flash_v2_5"
     elevenlabs_model_stt: str = "scribe_v1"
     elevenlabs_default_voice_id: str = "JBFqnCBsd6RMkjVDRZzb"  # George
     elevenlabs_timeout: int = 30
@@ -97,6 +97,7 @@ class Settings(BaseSettings):
     elevenlabs_phone_number: str = "+15102393162"
     elevenlabs_webhook_secret: str = ""
     elevenlabs_convai_base_url: str = "https://api.elevenlabs.io/v1/convai"
+    elevenlabs_phone_agent_ids: str = ""  # JSON map: {"autotrader":"agent_id",...}
 
     # UC4 — Document Intake
     intake_session_ttl_minutes: int = 60

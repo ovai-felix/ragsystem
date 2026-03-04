@@ -58,10 +58,18 @@ class ExecutorNode:
         # Clear any pending confirmation (it was approved)
         state.pending_confirmation = None
 
+        # Auto-inject vertical filter for RAG tools
+        _RAG_TOOLS = {"rag_retrieve", "rag_query", "collection_query"}
+        args = dict(plan.tool_args)
+        if state.vertical and plan.tool_name in _RAG_TOOLS:
+            filters = args.get("filters") or {}
+            filters["vertical"] = state.vertical
+            args["filters"] = filters
+
         # Execute the tool
         t0 = time.perf_counter()
         try:
-            result = await _execute_tool(tool_def, plan.tool_args)
+            result = await _execute_tool(tool_def, args)
         except Exception as e:
             result = ToolResult(
                 tool_name=plan.tool_name,

@@ -146,6 +146,7 @@ export interface PhoneCallRequest {
   phone_number: string;
   voice_id?: string;
   greeting?: string;
+  vertical?: string;
 }
 
 export interface PhoneCallStatus {
@@ -216,6 +217,7 @@ export interface AgentQueryResponse {
 
 export type AgentSSEEvent =
   | { type: "step"; data: AgentStepEvent }
+  | { type: "token"; data: { content: string } }
   | { type: "done"; data: { answer: string; steps: number } }
   | { type: "error"; data: { error: string } }
   | { type: "clarify"; data: { question: string } }
@@ -319,6 +321,7 @@ export interface ChatMessage {
   rewritten_query?: string | null;
   low_confidence?: boolean;
   isStreaming?: boolean;
+  isGeneratingAudio?: boolean;
   audioUrl?: string;
   agentSteps?: AgentStepEvent[];
   agentId?: string;

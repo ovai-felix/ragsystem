@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Zap } from "lucide-react";
 import type { AgentStepEvent } from "@/lib/types";
 
 interface AgentStepViewerProps {
@@ -9,18 +11,15 @@ interface AgentStepViewerProps {
 }
 
 const NODE_LABELS: Record<string, string> = {
-  // UC1 — Query Resolution
   planner: "Planning",
   executor: "Executing",
   reflector: "Reflecting",
   synthesizer: "Synthesizing",
   clarify: "Clarifying",
-  // UC4 — Document Intake
   classifier: "Classifying",
   interviewer: "Interviewing",
   eligibility: "Eligibility Check",
   scheduler: "Scheduling",
-  // UC5 — After-Hours
   greeting_intent: "Intent Detection",
   triage: "Triage",
   resolve: "Resolving",
@@ -30,18 +29,15 @@ const NODE_LABELS: Record<string, string> = {
 };
 
 const NODE_COLORS: Record<string, string> = {
-  // UC1
   planner: "bg-blue-500",
   executor: "bg-amber-500",
   reflector: "bg-purple-500",
   synthesizer: "bg-green-500",
   clarify: "bg-orange-500",
-  // UC4 — greens/teals
   classifier: "bg-green-600",
   interviewer: "bg-teal-500",
   eligibility: "bg-cyan-500",
   scheduler: "bg-emerald-500",
-  // UC5 — roses/reds
   greeting_intent: "bg-rose-500",
   triage: "bg-red-500",
   resolve: "bg-pink-500",
@@ -66,8 +62,9 @@ export function AgentStepViewer({ steps, isRunning }: AgentStepViewerProps) {
   if (steps.length === 0 && !isRunning) return null;
 
   return (
-    <div className="rounded-lg border bg-muted/30 p-3 my-2 text-xs space-y-2">
+    <div className="rounded-xl border border-border/50 bg-card/50 p-3 my-2 text-xs space-y-2">
       <div className="flex items-center gap-2 text-muted-foreground font-medium">
+        <Zap className="h-3.5 w-3.5" />
         <span>Agent Steps</span>
         {isRunning && (
           <span className="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse" />
@@ -98,16 +95,16 @@ export function AgentStepViewer({ steps, isRunning }: AgentStepViewerProps) {
                 )}
 
                 {step.verdict && (
-                  <span
+                  <Badge
                     className={cn(
-                      "ml-1.5 px-1.5 py-0.5 rounded",
+                      "ml-1.5",
                       step.verdict === "sufficient"
                         ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
                         : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
                     )}
                   >
                     {step.verdict}
-                  </span>
+                  </Badge>
                 )}
 
                 {step.summary && (
@@ -127,9 +124,9 @@ export function AgentStepViewer({ steps, isRunning }: AgentStepViewerProps) {
                 )}
 
                 {step.awaiting_confirmation && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300">
+                  <Badge variant="outline" className="ml-1.5 border-orange-500 text-orange-700 dark:text-orange-300">
                     awaiting approval
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>

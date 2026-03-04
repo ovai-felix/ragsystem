@@ -62,9 +62,14 @@ async def lifespan(app: FastAPI):
     global retriever, generator, session_manager, voice_manager, phone_service
     init_db()
     await _wait_for_chromadb()
+    logger.info("Initializing Retriever...")
     retriever = Retriever()
+    logger.info("Retriever ready")
+    logger.info("Initializing Generator...")
     generator = Generator()
+    logger.info("Generator ready")
     session_manager = SessionManager()
+    logger.info("SessionManager ready")
 
     # Initialize voice manager (optional — gracefully skips if no API keys)
     try:
@@ -156,7 +161,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Transcript", "X-Session-Id", "X-Citations"],
+    expose_headers=["X-Transcript", "X-Session-Id", "X-Citations", "X-Response-Text"],
 )
 app.add_middleware(LoggingMiddleware)
 app.add_middleware(RequestIDMiddleware)

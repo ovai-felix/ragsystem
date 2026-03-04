@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Play, Square } from "lucide-react";
+import { Play, Square, Volume2 } from "lucide-react";
 
 interface AudioPlayerProps {
   audioUrl?: string;
   isStreaming?: boolean;
+  isGeneratingAudio?: boolean;
 }
 
-export function AudioPlayer({ audioUrl, isStreaming }: AudioPlayerProps) {
+export function AudioPlayer({ audioUrl, isStreaming, isGeneratingAudio }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const handlePlay = useCallback(() => {
@@ -20,7 +22,12 @@ export function AudioPlayer({ audioUrl, isStreaming }: AudioPlayerProps) {
     }
     const audio = new Audio(audioUrl);
     audioRef.current = audio;
-    audio.play();
+    audio.onerror = () => {
+      toast.error("Failed to load audio");
+    };
+    audio.play().catch(() => {
+      toast.error("Audio playback failed");
+    });
   }, [audioUrl]);
 
   const handleStop = useCallback(() => {
@@ -37,11 +44,16 @@ export function AudioPlayer({ audioUrl, isStreaming }: AudioPlayerProps) {
     };
   }, []);
 
-  if (!audioUrl && !isStreaming) return null;
+  if (!audioUrl && !isStreaming && !isGeneratingAudio) return null;
 
   return (
-    <div className="inline-flex items-center gap-1 mt-1">
-      {isStreaming ? (
+    <div className="inline-flex items-center gap-1.5 mt-2">
+      {isGeneratingAudio ? (
+        <span className="text-xs text-muted-foreground flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/50">
+          <Volume2 className="h-3 w-3 animate-pulse" />
+          Generating audio...
+        </span>
+      ) : isStreaming ? (
         <span className="text-xs text-muted-foreground flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-full bg-green-500 animate-pulse" />
           Playing audio...

@@ -214,6 +214,7 @@ class PhoneCallRequest(BaseModel):
     phone_number: str  # E.164 format
     voice_id: str = ""
     greeting: str = "Hello, I'm your RAG assistant. How can I help you?"
+    vertical: str = ""
 
 
 class PhoneCallStatus(BaseModel):

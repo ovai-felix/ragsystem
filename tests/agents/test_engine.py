@@ -31,6 +31,12 @@ class FakeLLM:
         self._call_count += 1
         return FakeLLMResponse(text=text)
 
+    async def stream_raw(self, prompt: str):
+        resp = await self.generate_raw(prompt)
+        text = resp.text
+        for i in range(0, len(text), 10):
+            yield text[i : i + 10]
+
 
 def make_registry_with_echo_tool():
     """Create a ToolRegistry with a simple echo tool."""

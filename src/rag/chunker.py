@@ -116,11 +116,18 @@ CHUNKERS = {
 }
 
 
-def chunk_document(doc: ParsedDocument, cfg: Settings | None = None) -> list[Chunk]:
+def chunk_document(
+    doc: ParsedDocument,
+    cfg: Settings | None = None,
+    vertical: str | None = None,
+) -> list[Chunk]:
     cfg = cfg or settings
     if not doc.text.strip():
         return []
     chunker_fn = CHUNKERS.get(doc.doc_type, _chunk_default)
     chunks = chunker_fn(doc, cfg)
+    if vertical:
+        for chunk in chunks:
+            chunk.metadata["vertical"] = vertical
     logger.info("Chunked %s into %d chunks (type=%s)", doc.source_path.name, len(chunks), doc.doc_type.value)
     return chunks

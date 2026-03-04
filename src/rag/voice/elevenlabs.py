@@ -1,4 +1,4 @@
-"""ElevenLabs voice provider — STT (Scribe) + TTS (Turbo v2.5)."""
+"""ElevenLabs voice provider — STT (Scribe) + TTS (v3)."""
 
 import logging
 from typing import AsyncIterator
@@ -44,7 +44,7 @@ class ElevenLabsProvider(VoiceProvider):
     async def synthesize(self, text: str, voice_id: str | None = None) -> AsyncIterator[bytes]:
         voice = voice_id or self._default_voice
         try:
-            response = await self._client.text_to_speech.convert(
+            response = self._client.text_to_speech.convert(
                 text=text,
                 voice_id=voice,
                 model_id=settings.elevenlabs_model_tts,

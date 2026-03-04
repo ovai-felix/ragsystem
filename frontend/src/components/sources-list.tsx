@@ -9,9 +9,10 @@ import type { SourceListItem } from "@/lib/types";
 interface SourcesListProps {
   token: string;
   refreshKey: number;
+  vertical?: string;
 }
 
-export function SourcesList({ token, refreshKey }: SourcesListProps) {
+export function SourcesList({ token, refreshKey, vertical }: SourcesListProps) {
   const [sources, setSources] = useState<SourceListItem[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -19,7 +20,7 @@ export function SourcesList({ token, refreshKey }: SourcesListProps) {
     async function load() {
       setLoading(true);
       try {
-        const data = await getSources(token);
+        const data = await getSources(token, vertical);
         setSources(data);
       } catch {
         // silently fail on load
@@ -28,7 +29,7 @@ export function SourcesList({ token, refreshKey }: SourcesListProps) {
       }
     }
     load();
-  }, [token, refreshKey]);
+  }, [token, refreshKey, vertical]);
 
   async function handleDelete(sourcePath: string) {
     try {

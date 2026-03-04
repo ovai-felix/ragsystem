@@ -6,6 +6,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { FileText, ChevronRight } from "lucide-react";
 import type { Citation } from "@/lib/types";
 
 interface SourceCardProps {
@@ -18,12 +19,17 @@ export function SourceCard({ citation }: SourceCardProps) {
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
-        <span>{open ? "v" : ">"}</span>
-        <span className="font-mono">{filename}</span>
+      <CollapsibleTrigger className="flex items-center gap-2 text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors rounded-md px-2 py-1.5 w-full">
+        <FileText className="h-3.5 w-3.5 shrink-0" />
+        <span className="font-medium text-foreground">{filename}</span>
+        <ChevronRight
+          className={`h-3.5 w-3.5 ml-auto shrink-0 transition-transform duration-200 ${
+            open ? "rotate-90" : ""
+          }`}
+        />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <pre className="mt-1 rounded bg-background p-2 text-xs overflow-x-auto whitespace-pre-wrap">
+        <pre className="mt-1 ml-6 rounded-lg border border-border/50 bg-muted/30 p-2 text-xs overflow-x-auto whitespace-pre-wrap">
           {citation.snippet}
         </pre>
       </CollapsibleContent>

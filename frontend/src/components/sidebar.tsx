@@ -17,6 +17,7 @@ interface SidebarProps {
   token: string;
   refreshKey: number;
   onSourceChange: () => void;
+  vertical?: string;
   children?: React.ReactNode;
 }
 
@@ -28,6 +29,7 @@ export function Sidebar({
   token,
   refreshKey,
   onSourceChange,
+  vertical,
   children,
 }: SidebarProps) {
   const router = useRouter();
@@ -101,12 +103,12 @@ export function Sidebar({
 
       <Separator className="mb-4" />
 
-      <FileUpload token={token} onUploadComplete={onSourceChange} />
+      <FileUpload token={token} onUploadComplete={onSourceChange} vertical={vertical} />
 
       <Separator className="my-4" />
 
       <div className="flex-1 overflow-auto">
-        <SourcesList token={token} refreshKey={refreshKey} />
+        <SourcesList token={token} refreshKey={refreshKey} vertical={vertical} />
       </div>
 
       {children && (

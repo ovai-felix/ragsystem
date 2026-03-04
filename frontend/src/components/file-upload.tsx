@@ -11,9 +11,10 @@ const ACCEPTED =
 interface FileUploadProps {
   token: string;
   onUploadComplete: () => void;
+  vertical?: string;
 }
 
-export function FileUpload({ token, onUploadComplete }: FileUploadProps) {
+export function FileUpload({ token, onUploadComplete, vertical }: FileUploadProps) {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -22,7 +23,7 @@ export function FileUpload({ token, onUploadComplete }: FileUploadProps) {
     if (!file) return;
     setUploading(true);
     try {
-      const res = await uploadFile(file, token);
+      const res = await uploadFile(file, token, vertical);
       if (res.warning) {
         toast.warning(`${res.filename}: ${res.warning}`);
       } else {

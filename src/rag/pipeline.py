@@ -31,6 +31,7 @@ def run_ingestion(
     input_dir: Path,
     cfg: Settings | None = None,
     doc_type_override: DocType | None = None,
+    vertical: str | None = None,
 ) -> IngestionResult:
     cfg = cfg or settings
     result = IngestionResult()
@@ -44,7 +45,7 @@ def run_ingestion(
     for filepath in files:
         try:
             doc = parse_document(filepath, doc_type_override)
-            chunks = chunk_document(doc, cfg)
+            chunks = chunk_document(doc, cfg, vertical=vertical)
             all_chunks.extend(chunks)
             result.files_processed += 1
         except Exception as e:
