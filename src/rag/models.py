@@ -9,6 +9,7 @@ class DocType(Enum):
     MANUAL = "manual"
     TICKET = "ticket"
     PAPER = "paper"
+    CSV = "csv"
     UNKNOWN = "unknown"
 
 

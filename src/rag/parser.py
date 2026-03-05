@@ -40,6 +40,8 @@ DIR_TYPE_MAP = {
 def detect_doc_type(filepath: Path, override: DocType | None = None) -> DocType:
     if override:
         return override
+    if filepath.suffix.lower() == ".csv":
+        return DocType.CSV
     for part in filepath.parts:
         if part.lower() in DIR_TYPE_MAP:
             return DIR_TYPE_MAP[part.lower()]
@@ -142,11 +144,9 @@ def _parse_image(filepath: Path) -> str:
 def _parse_csv(filepath: Path) -> str:
     import csv
 
-    SKIP_COLUMNS = {"url", "region_url", "image_url", "id"}
-    ROWS_PER_BLOCK = 6
+    SKIP_COLUMNS = {"url", "region_url", "image_url", "id", "description"}
 
-    blocks: list[str] = []
-    current_rows: list[str] = []
+    rows: list[str] = []
 
     with open(filepath, newline="", encoding="utf-8", errors="replace") as f:
         reader = csv.DictReader(f)
@@ -156,17 +156,10 @@ def _parse_csv(filepath: Path) -> str:
                 if key and key.lower() not in SKIP_COLUMNS and value and value.strip():
                     parts.append(f"{key}: {value.strip()}")
             if parts:
-                current_rows.append(" | ".join(parts))
+                rows.append(" | ".join(parts))
 
-            if len(current_rows) >= ROWS_PER_BLOCK:
-                blocks.append("\n".join(current_rows))
-                current_rows = []
-
-    if current_rows:
-        blocks.append("\n".join(current_rows))
-
-    logger.info("Parsed CSV %s: %d row blocks", filepath.name, len(blocks))
-    return "\n\n".join(blocks)
+    logger.info("Parsed CSV %s: %d rows", filepath.name, len(rows))
+    return "\n".join(rows)
 
 
 def _parse_pptx(filepath: Path) -> str:

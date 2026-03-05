@@ -68,22 +68,31 @@ class VectorStore:
         When a vertical is specified, includes both sources tagged with that
         vertical and untagged sources (ingested before verticals were added).
         """
-        result = self.collection.get(include=["metadatas"])
         sources: dict[str, dict] = {}
-        for meta in result["metadatas"]:
-            # Filter by vertical: include matching vertical or untagged sources
-            if vertical:
-                src_vertical = meta.get("vertical", "")
-                if src_vertical and src_vertical != vertical:
-                    continue
-            sp = meta.get("source_path", "")
-            if sp not in sources:
-                sources[sp] = {
-                    "source_path": sp,
-                    "doc_type": meta.get("doc_type", "unknown"),
-                    "chunk_count": 0,
-                }
-            sources[sp]["chunk_count"] += 1
+        offset = 0
+        page_size = 5000
+        while True:
+            result = self.collection.get(
+                include=["metadatas"],
+                limit=page_size,
+                offset=offset,
+            )
+            if not result["ids"]:
+                break
+            for meta in result["metadatas"]:
+                if vertical:
+                    src_vertical = meta.get("vertical", "")
+                    if src_vertical and src_vertical != vertical:
+                        continue
+                sp = meta.get("source_path", "")
+                if sp not in sources:
+                    sources[sp] = {
+                        "source_path": sp,
+                        "doc_type": meta.get("doc_type", "unknown"),
+                        "chunk_count": 0,
+                    }
+                sources[sp]["chunk_count"] += 1
+            offset += len(result["ids"])
         return list(sources.values())
 
     def query(

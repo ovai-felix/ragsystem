@@ -67,7 +67,7 @@ def ingest_file(filepath: Path) -> IngestionResult:
         return result
 
     logger.info("Skipping %d existing chunks, embedding %d new chunks ...", skipped, len(new_chunks))
-    embedder = Embedder(settings)
+    embedder = Embedder(settings, load_cache=True)
     embeddings = embedder.embed_chunks(new_chunks)
 
     logger.info("Upserting %d new chunks to vector store ...", len(new_chunks))

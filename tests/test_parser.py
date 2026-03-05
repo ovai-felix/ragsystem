@@ -26,6 +26,11 @@ def test_detect_doc_type_override():
     assert detect_doc_type(Path("/docs/manuals/guide.txt"), DocType.TICKET) == DocType.TICKET
 
 
+def test_detect_doc_type_csv():
+    assert detect_doc_type(Path("/data/vehicles.csv")) == DocType.CSV
+    assert detect_doc_type(Path("/any/path/file.CSV")) == DocType.CSV
+
+
 def test_detect_doc_type_unknown():
     assert detect_doc_type(Path("/other/file.txt")) == DocType.UNKNOWN
 

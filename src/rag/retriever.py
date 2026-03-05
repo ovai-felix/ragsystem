@@ -29,12 +29,26 @@ class Retriever:
         self.cfg = cfg or settings
         self.embedder = Embedder(self.cfg)
         self.vectorstore = VectorStore(self.cfg)
-        self.bm25 = BM25Index()
-        self.bm25.load(self.cfg.bm25_index_path)
-        self.cross_encoder = CrossEncoder(
-            self.cfg.reranker_model,
-            device=self.cfg.reranker_device,
-        )
+        self._bm25: BM25Index | None = None
+        self._cross_encoder: CrossEncoder | None = None
+
+    @property
+    def bm25(self) -> BM25Index:
+        if self._bm25 is None:
+            self._bm25 = BM25Index()
+            self._bm25.load(self.cfg.bm25_index_path)
+            logger.info("BM25 index loaded")
+        return self._bm25
+
+    @property
+    def cross_encoder(self) -> CrossEncoder:
+        if self._cross_encoder is None:
+            self._cross_encoder = CrossEncoder(
+                self.cfg.reranker_model,
+                device=self.cfg.reranker_device,
+            )
+            logger.info("Cross-encoder loaded")
+        return self._cross_encoder
 
     def retrieve(
         self,

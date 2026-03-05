@@ -4,7 +4,11 @@ import time
 from collections import OrderedDict
 from pathlib import Path
 
+import zlib
+import zipfile
+
 import numpy as np
+import tiktoken
 from openai import OpenAI
 
 from rag.config import Settings, settings
@@ -12,16 +16,20 @@ from rag.models import Chunk
 
 logger = logging.getLogger(__name__)
 
+_MAX_TOKENS_PER_TEXT = 8191
+_tokenizer = tiktoken.encoding_for_model("text-embedding-3-large")
+
 _QUERY_CACHE_SIZE = 256
 
 
 class Embedder:
-    def __init__(self, cfg: Settings | None = None):
+    def __init__(self, cfg: Settings | None = None, load_cache: bool = False):
         self.cfg = cfg or settings
         self.client = OpenAI(api_key=self.cfg.openai_api_key)
         self._cache: dict[str, list[float]] = {}
         self._query_cache: OrderedDict[str, list[float]] = OrderedDict()
-        self._load_cache()
+        if load_cache:
+            self._load_cache()
 
     def _cache_path(self) -> Path:
         return self.cfg.embedding_cache_path
@@ -38,7 +46,7 @@ class Embedder:
                     for i, cid in enumerate(ids)
                 }
                 logger.info("Loaded %d cached embeddings", len(self._cache))
-            except (ValueError, OSError, KeyError) as e:
+            except (ValueError, OSError, KeyError, zipfile.BadZipFile, zlib.error) as e:
                 logger.warning("Failed to load embedding cache: %s", e)
                 self._cache = {}
 
@@ -51,7 +59,16 @@ class Embedder:
         embeddings = np.array(list(self._cache.values()), dtype=np.float32)
         np.savez_compressed(path, ids=ids, embeddings=embeddings)
 
-    def _call_api(self, texts: list[str]) -> list[list[float]]:
+    @staticmethod
+    def _truncate(text: str) -> str:
+        tokens = _tokenizer.encode(text)
+        if len(tokens) > _MAX_TOKENS_PER_TEXT:
+            logger.warning("Truncating text from %d to %d tokens", len(tokens), _MAX_TOKENS_PER_TEXT)
+            return _tokenizer.decode(tokens[:_MAX_TOKENS_PER_TEXT])
+        return text
+
+    def _call_api_single(self, texts: list[str]) -> list[list[float]]:
+        texts = [self._truncate(t) for t in texts]
         max_retries = 3
         delay = 1.0
         for attempt in range(max_retries):
@@ -69,6 +86,27 @@ class Embedder:
                 time.sleep(delay)
                 delay *= 2
         raise RuntimeError("Unreachable")
+
+    def _call_api(self, texts: list[str]) -> list[list[float]]:
+        """Call embedding API, splitting into sub-batches to stay under token limits."""
+        max_tokens = 250_000  # OpenAI limit is 300K; leave headroom
+        sub_batches: list[list[str]] = []
+        current_batch: list[str] = []
+        current_tokens = 0
+        for text in texts:
+            est_tokens = len(text) // 3  # rough char-to-token estimate
+            if current_batch and current_tokens + est_tokens > max_tokens:
+                sub_batches.append(current_batch)
+                current_batch = []
+                current_tokens = 0
+            current_batch.append(text)
+            current_tokens += est_tokens
+        if current_batch:
+            sub_batches.append(current_batch)
+        results: list[list[float]] = []
+        for batch in sub_batches:
+            results.extend(self._call_api_single(batch))
+        return results
 
     def embed_text(self, text: str) -> list[float]:
         """Embed a single text string (e.g., a query). Uses LRU cache."""
@@ -101,12 +139,14 @@ class Embedder:
             for batch_num, batch_start in enumerate(range(0, len(to_embed), batch_size), 1):
                 batch = to_embed[batch_start : batch_start + batch_size]
                 texts = [text for _, text in batch]
+                done = min(batch_start + batch_size, len(to_embed))
+                logger.info("Batch %d/%d  [%d/%d chunks  %.0f%%]", batch_num, total_batches, done, len(to_embed), 100 * done / len(to_embed))
                 results = self._call_api(texts)
                 for (idx, _text), embedding in zip(batch, results):
                     embeddings[idx] = embedding
                     self._cache[chunks[idx].chunk_id] = embedding
                 if batch_num % 5 == 0 or batch_num == total_batches:
                     self._save_cache()
-                    logger.info("Embedded batch %d/%d (%d chunks cached)", batch_num, total_batches, len(self._cache))
+                    logger.info("Cache saved (%d embeddings)", len(self._cache))
 
         return embeddings

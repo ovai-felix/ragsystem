@@ -73,11 +73,14 @@ def _chunk_manual(doc: ParsedDocument, cfg: Settings) -> list[Chunk]:
     return chunks
 
 
-def _chunk_ticket(doc: ParsedDocument, _cfg: Settings) -> list[Chunk]:
+def _chunk_ticket(doc: ParsedDocument, cfg: Settings) -> list[Chunk]:
     text = doc.text.strip()
     if not text:
         return []
-    return [_make_chunk(text, doc)]
+    if _token_length(text) <= cfg.chunk_size_tokens:
+        return [_make_chunk(text, doc)]
+    splitter = _get_splitter(cfg)
+    return [_make_chunk(t, doc) for t in splitter.split_text(text)]
 
 
 def _chunk_paper(doc: ParsedDocument, cfg: Settings) -> list[Chunk]:
@@ -103,6 +106,34 @@ def _chunk_paper(doc: ParsedDocument, cfg: Settings) -> list[Chunk]:
     return chunks
 
 
+def _chunk_csv(doc: ParsedDocument, cfg: Settings) -> list[Chunk]:
+    rows = doc.text.split("\n")
+    rows = [r for r in rows if r.strip()]
+    if not rows:
+        return []
+    max_tokens = cfg.chunk_size_tokens
+    chunks: list[Chunk] = []
+    block: list[str] = []
+    block_start = 0
+    block_tokens = 0
+    for i, row in enumerate(rows):
+        row_tokens = _token_length(row)
+        if block and block_tokens + row_tokens > max_tokens:
+            text = "\n".join(block)
+            meta = {"row_start": block_start + 1, "row_end": block_start + len(block)}
+            chunks.append(_make_chunk(text, doc, meta))
+            block = []
+            block_start = i
+            block_tokens = 0
+        block.append(row)
+        block_tokens += row_tokens
+    if block:
+        text = "\n".join(block)
+        meta = {"row_start": block_start + 1, "row_end": block_start + len(block)}
+        chunks.append(_make_chunk(text, doc, meta))
+    return chunks
+
+
 def _chunk_default(doc: ParsedDocument, cfg: Settings) -> list[Chunk]:
     splitter = _get_splitter(cfg)
     texts = splitter.split_text(doc.text)
@@ -113,6 +144,7 @@ CHUNKERS = {
     DocType.MANUAL: _chunk_manual,
     DocType.TICKET: _chunk_ticket,
     DocType.PAPER: _chunk_paper,
+    DocType.CSV: _chunk_csv,
 }
 
 
