@@ -61,7 +61,7 @@ class Settings(BaseSettings):
 
     # Voice — ElevenLabs
     elevenlabs_api_key: str = ""
-    elevenlabs_model_tts: str = "eleven_flash_v2_5"
+    elevenlabs_model_tts: str = "eleven_v3"
     elevenlabs_model_stt: str = "scribe_v1"
     elevenlabs_default_voice_id: str = "JBFqnCBsd6RMkjVDRZzb"  # George
     elevenlabs_timeout: int = 30

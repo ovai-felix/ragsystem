@@ -33,10 +33,16 @@ class Retriever:
         self._cross_encoder: CrossEncoder | None = None
 
     @property
-    def bm25(self) -> BM25Index:
+    def bm25(self) -> BM25Index | None:
         if self._bm25 is None:
-            self._bm25 = BM25Index()
-            self._bm25.load(self.cfg.bm25_index_path)
+            idx = BM25Index()
+            path = self.cfg.bm25_index_path
+            if path.exists() and path.stat().st_size > 500_000_000:  # >500MB
+                logger.warning("BM25 index too large (%dMB), skipping — vector-only mode",
+                               path.stat().st_size // 1_000_000)
+                return None
+            idx.load(path)
+            self._bm25 = idx
             logger.info("BM25 index loaded")
         return self._bm25
 
@@ -80,12 +86,15 @@ class Retriever:
                 query_embedding, top_k=per_source_k, where=filters
             )
         ]
-        bm25_results = self.bm25.search(query, top_k=per_source_k)
+        ranked_lists = [vector_results]
+        if self.bm25 is not None:
+            bm25_results = self.bm25.search(query, top_k=per_source_k)
+            ranked_lists.append(bm25_results)
         search_ms = (time.time() - t_search) * 1000
 
         # Step 2: RRF fusion
         fused = reciprocal_rank_fusion(
-            [vector_results, bm25_results],
+            ranked_lists,
             k=self.cfg.retrieval_rrf_k,
         )
 
